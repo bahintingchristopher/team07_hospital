@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import HomeHero from "../components/home/HomeHero";
 import HospitalNetwork from "../components/home/HospitalNetwork";
 import MedicineDelivery from "../components/home/MedicineDelivery";
@@ -5,6 +6,18 @@ import QuickAccess from "../components/home/QuickAccess";
 import { ButtonStyles } from "../components/ui/Button";
 import { NavigationCardStyles } from "../components/ui/NavigationCard";
 import { SectionHeadingStyles } from "../components/ui/SectionHeading";
+
+export const metadata: Metadata = {
+  title: "Home | Team 07 Hospital",
+  description:
+    "Access the Team 07 Hospital network, connect with medical specialists, schedule appointments, and request home medicine delivery.",
+  openGraph: {
+    title: "Team 07 Hospital — Patient Services Portal",
+    description:
+      "Access the Team 07 Hospital network, connect with medical specialists, schedule appointments, and request home medicine delivery.",
+    type: "website",
+  },
+};
 
 export default function HomePage() {
   return (

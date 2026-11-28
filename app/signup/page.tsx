@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 // app/signup/page.tsx
 
 import { Suspense } from "react";
@@ -7,6 +8,13 @@ import { ButtonStyles } from "../../components/ui/Button";
 import { InputStyles } from "../../components/ui/Input";
 import { getOAuthProviderOptions } from "../../lib/auth/auth";
 import { getAuthErrorMessage } from "../../lib/auth/error-messages";
+
+export const metadata: Metadata = {
+  title: "Create Account",
+  description:
+    "Register a new Team 07 Hospital patient account to book appointments and access pharmacy services.",
+  robots: { index: false, follow: false },
+};
 
 interface SignUpPageProps {
   searchParams: Promise<{ error?: string | string[] }>;

@@ -1,3 +1,10 @@
+import type { Metadata } from "next";
+export const metadata: Metadata = {
+  title: "Patient Services",
+  description: "Patient portal services and care resources at Team 07 Hospital.",
+  robots: { index: false, follow: false },
+};
+
 export default function PatientsPage() {
   return (
     <div>

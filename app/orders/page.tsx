@@ -1,6 +1,19 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ButtonLink, ButtonStyles } from "../../components/ui/Button";
+
+export const metadata: Metadata = {
+  title: "Medication Orders",
+  description:
+    "Review medication order history and home delivery requests across the Team 07 Hospital pharmacy network.",
+  openGraph: {
+    title: "Medication Orders | Team 07 Hospital",
+    description:
+      "Review medication order history and home delivery requests across the Team 07 Hospital pharmacy network.",
+    type: "website",
+  },
+};
 
 export default function OrdersPage() {
   return (

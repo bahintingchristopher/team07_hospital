@@ -1,5 +1,18 @@
+import type { Metadata } from "next";
 import SpecialistList from "../../components/specialists/SpecialistList";
 import { getSpecialistsWithHospitals } from "../../lib/specialists";
+
+export const metadata: Metadata = {
+  title: "Find a Specialist",
+  description:
+    "Browse healthcare professionals by medical specialty and view hospital affiliations across the Team 07 Hospital network.",
+  openGraph: {
+    title: "Find a Specialist | Team 07 Hospital",
+    description:
+      "Browse healthcare professionals by medical specialty and view hospital affiliations across the Team 07 Hospital network.",
+    type: "website",
+  },
+};
 
 export default async function SpecialistsPage() {
   const specialists = await getSpecialistsWithHospitals();

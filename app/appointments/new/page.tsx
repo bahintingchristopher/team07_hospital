@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import AppointmentForm from "../../../components/appointments/AppointmentForm";
@@ -5,6 +6,18 @@ import AvailabilityPicker from "../../../components/availability/AvailabilityPic
 import { ButtonLink, ButtonStyles } from "../../../components/ui/Button";
 import { isValidIsoDate } from "../../../lib/booking/schema";
 import { getSpecialistById } from "../../../lib/specialists";
+
+export const metadata: Metadata = {
+  title: "Book an Appointment",
+  description:
+    "Select a specialist, date, and available time slot to schedule your hospital visit.",
+  openGraph: {
+    title: "Book an Appointment | Team 07 Hospital",
+    description:
+      "Select a specialist, date, and available time slot to schedule your hospital visit.",
+    type: "website",
+  },
+};
 
 interface NewAppointmentPageProps {
   searchParams: Promise<{
