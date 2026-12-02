@@ -36,10 +36,9 @@ the `/api/specialists` endpoints read from the database.
 The patient pages remain coming-soon scaffolding, the patient API returns
 `501`, and the retained patient component files have no implementation.
 `lib/patients.ts` provides database query functions, but patient records are
-not exposed through the public pages or API.
-No authentication or authorization is implemented. Do not serve
-non-synthetic patient information from future public routes without
-appropriate access control.
+not exposed through the public pages or API. Account registration and
+sign-in are implemented; do not serve non-synthetic patient information from
+future public routes without appropriate access control.
 
 The appointment UI is currently placeholder scaffolding: `/appointments`
 provides a request-form entry and an appointment-history placeholder, while
@@ -55,16 +54,32 @@ The Header includes a **Patient Services** link to `/patients`. That route is
 an unavailable placeholder, not a patient-record directory. The Home
 QuickAccess section also includes a Patient Services card.
 
-The `/login` page and `components/auth/LoginPanel.tsx` provide a
-server-rendered sign-in interface, a reserved integration area, and a working
-Return to Home link. Sign-in is unavailable: authentication is not connected,
-and no provider or authentication flow has been selected.
+The `/signup` and `/login` pages support password-based registration and
+sign-in through Auth.js. Optional Google, GitHub, and Facebook providers are
+enabled only when their credentials are configured. Account records use the
+`users` and `accounts` tables created by the auth migration.
 
-Authentication integration, registration, OAuth, sessions, and authorization
-belong to the authentication teammate. The panel contains a TODO for
-connecting the teammate's selected flow. Empty `app/api/auth/` and `lib/auth/`
-directories are reserved for that future work. No authentication behavior has
-been added.
+Doctor registrations start as pending. Administrators can review them at
+`/admin/doctor-approvals`, approve an application by linking it to an existing
+unassigned specialist profile, reject it, or reopen a rejected application.
+Review decisions are recorded in `doctor_application_reviews`. Rejected
+accounts cannot access patient or specialist records.
+
+There is no public way to create an administrator. To bootstrap the first
+administrator, create and verify a trusted account, then run this once in the
+Neon SQL Editor, replacing the example email. Confirm that exactly one row was
+updated:
+
+```sql
+UPDATE users
+SET role = 'admin'
+WHERE lower(email) = lower('admin@example.com')
+  AND role = 'patient'
+  AND patient_id IS NULL
+  AND specialist_id IS NULL;
+```
+
+Only an authorized database administrator should run this query.
 
 ## Appointment UI Placeholders and Retained Demo API
 
@@ -137,9 +152,12 @@ npx vercel env pull .env.local
 ```
 
 `.env*` files are ignored by Git. After setting `DATABASE_URL`, initialize the
-schema and load fictional sample records:
+schema and load fictional sample records. Auth.js also requires `AUTH_SECRET`;
+generate a random value for local development and keep it in `.env.local` (do
+not commit or share it):
 
 ```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 npm run db:migrate
 npm run db:seed
 npm run dev
@@ -149,8 +167,9 @@ The migration command is safe to rerun and records applied migration files in
 `schema_migrations`. The seed command is also safe to rerun: existing rows
 with the same IDs are left unchanged. Only the fictional example hospitals,
 specialists, patients, and appointments are seeded. Apply migrations in each
-deployed environment before serving the app; do not seed production with
-non-test or real patient records.
+deployed environment before serving the app; this includes the doctor approval
+workflow migration. Do not seed production with non-test or real patient
+records.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
