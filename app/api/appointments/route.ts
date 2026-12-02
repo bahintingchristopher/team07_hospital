@@ -1,3 +1,5 @@
+// app/api/appointments/route.ts
+
 import { submitBookingRequest } from "../../../lib/booking/services";
 
 export function GET() {
@@ -38,8 +40,13 @@ export async function POST(request: Request) {
   );
 
   if (!result.ok) {
+    // Issue #4: 401 = sign in first, 409 = time taken (with alternatives to choose from).
     return Response.json(
-      { ok: false, errors: result.errors },
+      {
+        ok: false,
+        errors: result.errors,
+        ...(result.alternatives ? { alternatives: result.alternatives } : {}),
+      },
       { status: result.status },
     );
   }

@@ -347,8 +347,9 @@ export type BookingSubmissionResult =
     }
   | {
       ok: false;
-      status: 400 | 409;
+      status: 400 | 401 | 409;
       errors: BookingValidationErrors;
+      alternatives?: BookingSlot[];
     };
 
 function fieldError(
@@ -410,6 +411,53 @@ export async function getAvailableBookingSlots(
   return { hospital, timeZone, slots };
 }
 
+const MAX_ALTERNATIVE_SLOTS = 3;
+const ALTERNATIVE_SEARCH_DAYS = 7;
+const SLOT_TAKEN_MESSAGE = "That time is no longer available. Choose another time.";
+const REQUEST_RECEIVED_MESSAGE = "Your appointment request was received.";
+
+function nextIsoDate(date: string): string {
+  const value = new Date(`${date}T00:00:00.000Z`);
+  value.setUTCDate(value.getUTCDate() + 1);
+
+  return value.toISOString().slice(0, 10);
+}
+
+/** Issue #4: the next free times with the same specialist, offered when the chosen time is taken. */
+async function findAlternativeSlots(
+  selection: SlotSelection,
+  services: Pick<BookingServices, "availabilityService" | "clock">,
+): Promise<BookingSlot[]> {
+  const alternatives: BookingSlot[] = [];
+  let date = selection.date;
+
+  for (
+    let day = 0;
+    day < ALTERNATIVE_SEARCH_DAYS && alternatives.length < MAX_ALTERNATIVE_SLOTS;
+    day += 1
+  ) {
+    const result = await getAvailableBookingSlots({ ...selection, date }, services);
+    alternatives.push(...(result?.slots ?? []));
+    date = nextIsoDate(date);
+  }
+
+  return alternatives.slice(0, MAX_ALTERNATIVE_SLOTS);
+}
+
+/** Issue #4: rejects a taken or past time (409) and offers other free times. */
+async function slotUnavailable(
+  message: string,
+  selection: SlotSelection,
+  services: Pick<BookingServices, "availabilityService" | "clock">,
+): Promise<BookingSubmissionResult> {
+  return {
+    ok: false,
+    status: 409,
+    errors: { fields: { slotId: message } },
+    alternatives: await findAlternativeSlots(selection, services),
+  };
+}
+
 const idempotencyKeyPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -418,6 +466,17 @@ export async function submitBookingRequest(
   idempotencyKey: string | null,
   services: BookingServices = defaultBookingServices,
 ): Promise<BookingSubmissionResult> {
+  // Issue #4: visitors must sign in before they can book.
+  const identity = await services.identityProvider.getCurrentIdentity();
+
+  if (!identity) {
+    return {
+      ok: false,
+      status: 401,
+      errors: { fields: {}, formError: "Sign in to book an appointment." },
+    };
+  }
+
   const parsed = parseBookingInput(payload);
 
   if (!parsed.success) {
@@ -428,7 +487,6 @@ export async function submitBookingRequest(
     return formError("A valid idempotency key is required.");
   }
 
-  const identity = await services.identityProvider.getCurrentIdentity();
   const input = parsed.data;
   const [hospital, specialist] = await Promise.all([
     getHospitalById(input.hospitalId),
@@ -451,7 +509,7 @@ export async function submitBookingRequest(
   }
 
   let patientId: string | null = null;
-  if (identity?.patientId) {
+  if (identity.patientId) {
     const patient = await getPatientById(identity.patientId);
     if (!patient) {
       throw new Error(
@@ -469,11 +527,12 @@ export async function submitBookingRequest(
     patientId = patient.id;
   }
 
-  const slots = await services.availabilityService.listSlots({
+  const selection: SlotSelection = {
     hospitalId: hospital.id,
     specialistId: specialist.id,
     date: input.date,
-  });
+  };
+  const slots = await services.availabilityService.listSlots(selection);
   const slot = slots.find((candidate) => candidate.id === input.slotId);
 
   if (!slot) {
@@ -483,13 +542,11 @@ export async function submitBookingRequest(
     );
   }
 
-  const requester = identity
-    ? {
-        kind: "authenticated" as const,
-        subjectId: identity.subjectId,
-        patientId,
-      }
-    : { kind: "guest" as const };
+  const requester = {
+    kind: "authenticated" as const,
+    subjectId: identity.subjectId,
+    patientId,
+  };
 
   const fingerprint = JSON.stringify({
     requester,
@@ -514,7 +571,7 @@ export async function submitBookingRequest(
       ok: true,
       requestId: previous.requestId,
       replayed: true,
-      message: "Demo request created. No real appointment has been reserved.",
+      message: REQUEST_RECEIVED_MESSAGE,
     };
   }
   if (previous?.kind === "idempotency-conflict") {
@@ -526,19 +583,15 @@ export async function submitBookingRequest(
 
   const now = services.clock.now();
   if (Date.parse(slot.startsAt) <= now.getTime()) {
-    return fieldError(
-      "slotId",
-      "That time has passed. Choose another available slot.",
-      409,
+    return slotUnavailable(
+      "That time has passed. Choose another available time.",
+      selection,
+      services,
     );
   }
 
   if (!(await services.availabilityService.isSlotAvailable(slot, now))) {
-    return fieldError(
-      "slotId",
-      "That demo slot is no longer available. Choose another slot.",
-      409,
-    );
+    return slotUnavailable(SLOT_TAKEN_MESSAGE, selection, services);
   }
 
   const request: BookingRequestDraft = {
@@ -562,11 +615,7 @@ export async function submitBookingRequest(
   );
 
   if (result.kind === "slot-conflict") {
-    return fieldError(
-      "slotId",
-      "That demo slot is no longer available. Choose another slot.",
-      409,
-    );
+    return slotUnavailable(SLOT_TAKEN_MESSAGE, selection, services);
   }
 
   if (result.kind === "idempotency-conflict") {
@@ -580,6 +629,6 @@ export async function submitBookingRequest(
     ok: true,
     requestId: result.requestId,
     replayed: result.kind === "replayed",
-    message: "Demo request created. No real appointment has been reserved.",
+    message: REQUEST_RECEIVED_MESSAGE,
   };
 }

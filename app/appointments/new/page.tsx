@@ -1,11 +1,19 @@
+// app/appointments/new/page.tsx
+
 import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import AppointmentForm from "../../../components/appointments/AppointmentForm";
-import AvailabilityPicker from "../../../components/availability/AvailabilityPicker";
-import { ButtonLink, ButtonStyles } from "../../../components/ui/Button";
-import { isValidIsoDate } from "../../../lib/booking/schema";
-import { getSpecialistById } from "../../../lib/specialists";
+import { ButtonStyles } from "../../../components/ui/Button";
+import { getSignedInPatientSession } from "../../../lib/auth/session";
+import { bookingPagePath, loginRedirectPath } from "../../../lib/booking/checkout";
+import {
+  createInitialBookingFormValues,
+  isValidIsoDate,
+} from "../../../lib/booking/schema";
+import { getSpecialistById, getSpecialists } from "../../../lib/specialists";
 
 export const metadata: Metadata = {
   title: "Book an Appointment",
@@ -31,41 +39,79 @@ function firstValue(value: string | string[] | undefined) {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 }
 
-async function AppointmentTimeSelection({
-  searchParams,
-}: NewAppointmentPageProps) {
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+async function AppointmentBooking({ searchParams }: NewAppointmentPageProps) {
   const query = await searchParams;
   const specialistId = firstValue(query.specialistId);
   const date = firstValue(query.date);
   const slotId = firstValue(query.slotId);
+
+  // Issue #4: visitors sign in first, then Login brings them back to this page.
+  const session = await getSignedInPatientSession();
+
+  if (!session) {
+    redirect(loginRedirectPath(bookingPagePath({ specialistId, date, slotId })));
+  }
+
   const specialist = specialistId ? await getSpecialistById(specialistId) : null;
+
+  // No specialist yet: choose one here, so booking works from this page alone.
+  if (!specialist) {
+    const specialists = await getSpecialists();
+
+    return (
+      <>
+        <p className="new-appointment-page__description">
+          {specialistId
+            ? "We could not find that specialist. Choose one of our specialists to see their available times."
+            : "Choose a specialist to see their available appointment times."}
+        </p>
+
+        <ul className="m-0 mt-6 grid list-none gap-3 p-0 sm:grid-cols-2">
+          {specialists.map((option) => (
+            <li key={option.id}>
+              <Link
+                href={bookingPagePath({ specialistId: option.id })}
+                className="block rounded-(--radius-control) border border-(--color-border) bg-(--color-surface) p-4 text-(--color-text) no-underline transition-colors hover:border-(--color-primary) hover:bg-(--color-primary-soft) focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary) motion-reduce:transition-none"
+              >
+                <span className="block font-bold">{option.name}</span>
+                <span className="block text-sm text-(--color-muted)">
+                  {option.specialty}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+
+  const today = todayIso();
 
   return (
     <>
       <p className="new-appointment-page__description">
-        {specialist
-          ? `Review available times for ${specialist.name} and choose a slot. Request submission is coming soon.`
-          : "Choose a specialist and select an available time. Request submission is coming soon."}
+        {`Choose a time with ${specialist.name}, check your details, and confirm your booking.`}
       </p>
 
-      {specialist ? (
-        <div className="mt-6">
-          <AvailabilityPicker
-            doctorId={specialist.id}
-            initialDate={isValidIsoDate(date) ? date : undefined}
-            initialSlotId={slotId || undefined}
-          />
-        </div>
-      ) : (
-        <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm text-slate-600">
-            Select a specialist to see their available appointment times.
-          </p>
-          <ButtonLink href="/specialists" variant="primary">
-            Browse specialists
-          </ButtonLink>
-        </div>
-      )}
+      <div className="mt-6">
+        <AppointmentForm
+          hospitalId={specialist.hospitalId}
+          specialistId={specialist.id}
+          specialistName={specialist.name}
+          minDate={today}
+          initialDate={isValidIsoDate(date) && date >= today ? date : today}
+          initialSlotId={slotId}
+          initialValues={createInitialBookingFormValues({
+            name: session.name,
+            email: session.email,
+            phone: null,
+          })}
+        />
+      </div>
     </>
   );
 }
@@ -79,7 +125,7 @@ export default function NewAppointmentPage({
         <section aria-labelledby="new-appointment-title">
           <header className="new-appointment-page__header">
             <p className="new-appointment-page__eyebrow">Patient services</p>
-            <h1 id="new-appointment-title">Request an appointment</h1>
+            <h1 id="new-appointment-title">Book an appointment</h1>
 
             <Suspense
               fallback={
@@ -88,13 +134,9 @@ export default function NewAppointmentPage({
                 </p>
               }
             >
-              <AppointmentTimeSelection searchParams={searchParams} />
+              <AppointmentBooking searchParams={searchParams} />
             </Suspense>
           </header>
-
-          <div className="mt-6">
-            <AppointmentForm />
-          </div>
         </section>
       </div>
 
