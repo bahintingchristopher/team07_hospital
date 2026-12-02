@@ -1,5 +1,18 @@
+import type { Metadata } from "next";
 import AppointmentList from "../../components/appointments/AppointmentList";
 import { ButtonLink, ButtonStyles } from "../../components/ui/Button";
+
+export const metadata: Metadata = {
+  title: "Appointments",
+  description:
+    "View scheduled appointments and check available consultation times with Team 07 Hospital specialists.",
+  openGraph: {
+    title: "Appointments | Team 07 Hospital",
+    description:
+      "View scheduled appointments and check available consultation times with Team 07 Hospital specialists.",
+    type: "website",
+  },
+};
 
 export default function AppointmentsPage() {
   return (

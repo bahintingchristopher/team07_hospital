@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 // app/login/page.tsx
 
 import { Suspense } from "react";
@@ -7,6 +8,13 @@ import { ButtonStyles } from "../../components/ui/Button";
 import { InputStyles } from "../../components/ui/Input";
 import { getOAuthProviderOptions } from "../../lib/auth/auth";
 import { getAuthErrorMessage } from "../../lib/auth/error-messages";
+
+export const metadata: Metadata = {
+  title: "Sign In",
+  description:
+    "Sign in to your Team 07 Hospital patient or staff account to manage appointments and services.",
+  robots: { index: false, follow: false },
+};
 
 interface LoginPageProps {
   searchParams: Promise<{

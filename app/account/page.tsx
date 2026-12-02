@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 // app/account/page.tsx
 
 import { redirect } from "next/navigation";
@@ -9,6 +10,13 @@ import { getOAuthProviderOptions } from "../../lib/auth/auth";
 import { getCurrentUser } from "../../lib/auth/current-user";
 import { getAuthErrorMessage } from "../../lib/auth/error-messages";
 import { getLinkedProviders } from "../../lib/auth/users";
+
+export const metadata: Metadata = {
+  title: "My Account",
+  description:
+    "Manage your Team 07 Hospital profile, linked sign-in providers, and patient account settings.",
+  robots: { index: false, follow: false },
+};
 
 interface AccountPageProps {
   searchParams: Promise<{

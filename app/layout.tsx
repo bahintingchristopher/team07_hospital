@@ -16,9 +16,20 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Team 07 Hospital",
+  title: {
+    default: "Team 07 Hospital",
+    template: "%s | Team 07 Hospital",
+  },
   description:
-    "A patient-facing hospital network portal for finding specialists and accessing hospital services.",
+    "A patient-facing hospital network portal for finding specialists, booking appointments, browsing medicines, and tracking deliveries.",
+  openGraph: {
+    title: "Team 07 Hospital",
+    description:
+      "A patient-facing hospital network portal for finding specialists, booking appointments, browsing medicines, and tracking deliveries.",
+    siteName: "Team 07 Hospital",
+    type: "website",
+    locale: "en_US",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

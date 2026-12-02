@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
@@ -5,6 +6,34 @@ import DoctorAvailabilityPanel from "../../../components/availability/DoctorAvai
 import SpecialistDetail from "../../../components/specialists/SpecialistDetail";
 import { getHospitalById } from "../../../lib/hospitals-db";
 import { getSpecialistById } from "../../../lib/specialists";
+
+export async function generateMetadata({
+  params,
+}: SpecialistPageProps): Promise<Metadata> {
+  const { id } = await params;
+  const specialist = await getSpecialistById(id);
+
+  if (!specialist) {
+    return {
+      title: "Specialist Not Found",
+      description: "The requested specialist profile could not be found.",
+    };
+  }
+
+  const hospital = await getHospitalById(specialist.hospitalId);
+  const hospitalLabel = hospital ? ` at ${hospital.name}` : "";
+  const description = `View profile, specialty details, and appointment availability for ${specialist.name} (${specialist.specialty})${hospitalLabel}.`;
+
+  return {
+    title: `${specialist.name} — ${specialist.specialty}`,
+    description,
+    openGraph: {
+      title: `${specialist.name} — ${specialist.specialty} | Team 07 Hospital`,
+      description,
+      type: "profile",
+    },
+  };
+}
 
 interface SpecialistPageProps {
   params: Promise<{ id: string }>;
@@ -44,7 +73,7 @@ export default function SpecialistPage({ params }: SpecialistPageProps) {
         <Suspense
           fallback={
             <p className="specialist-profile-page__loading" role="status">
-              Loading specialist profile…
+              Loading specialist profileâ€¦
             </p>
           }
         >
