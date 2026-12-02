@@ -10,6 +10,7 @@ import {
   signInSchema,
   signUpRoleSchema,
   signUpSchema,
+  safeRedirectPath,
   toFieldErrors,
   type FieldErrors,
 } from "./schemas";
@@ -42,19 +43,6 @@ function keptValues(formData: FormData): AuthFormValues {
     email: textValue(formData, "email"),
     role: textValue(formData, "role"),
   };
-}
-
-/** Accepts only paths inside this site, such as "/appointments". */
-function safeRedirectPath(value: string | undefined, fallback: string): string {
-  if (
-    value?.startsWith("/") &&
-    !value.startsWith("//") &&
-    !value.startsWith("/\\")
-  ) {
-    return value;
-  }
-
-  return fallback;
 }
 
 /** Sends the visitor to Google, GitHub, or Facebook. */

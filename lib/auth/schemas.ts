@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-export const USER_ROLES = ["patient", "pending_doctor", "doctor", "admin"] as const;
+export const USER_ROLES = [
+  "patient",
+  "pending_doctor",
+  "rejected_doctor",
+  "doctor",
+  "admin",
+] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 export const SIGN_UP_ROLES = ["patient", "doctor"] as const;
@@ -56,6 +62,21 @@ export const signUpSchema = z
   });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
+
+export function safeRedirectPath(
+  value: string | undefined,
+  fallback: string,
+): string {
+  if (
+    value?.startsWith("/") &&
+    !value.startsWith("//") &&
+    !value.startsWith("/\\")
+  ) {
+    return value;
+  }
+
+  return fallback;
+}
 
 /** Turns zod issues into one message per form field. */
 export function toFieldErrors(error: z.ZodError): FieldErrors {
