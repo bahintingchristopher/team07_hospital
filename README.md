@@ -50,9 +50,8 @@ not implemented.
 
 ## Patient Services and Login UI
 
-The Header includes a **Patient Services** link to `/patients`. That route is
-an unavailable placeholder, not a patient-record directory. The Home
-QuickAccess section also includes a Patient Services card.
+The shared Header and Footer retain the “Patient Services Portal” app-name
+branding.
 
 The `/signup` and `/login` pages support password-based registration and
 sign-in through Auth.js. Optional Google, GitHub, and Facebook providers are

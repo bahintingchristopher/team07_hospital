@@ -22,11 +22,6 @@ const navigationItems = [
     icon: null,
   },
   {
-    label: "Patient Services",
-    href: "/patients",
-    icon: null,
-  },
-  {
     label: "Appointments",
     href: "/appointments",
     icon: null,

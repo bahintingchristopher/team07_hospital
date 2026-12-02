@@ -24,14 +24,6 @@ const quickAccessItems = [
     href: "/appointments",
     icon: "appointments",
   },
-  {
-    title: "Patient Services",
-    description:
-      "Patient-specific services are being prepared. This section does not provide access to patient records.",
-    linkLabel: "View patient services",
-    href: "/patients",
-    icon: "patient-services",
-  },
 ] as const;
 
 type QuickAccessIconName = (typeof quickAccessItems)[number]["icon"];
@@ -52,15 +44,6 @@ function QuickAccessIcon({ icon }: { icon: QuickAccessIconName }) {
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <circle cx="12" cy="7.5" r="3.5" />
         <path d="M4.5 21a7.5 7.5 0 0 1 15 0M19 4v6M16 7h6" />
-      </svg>
-    );
-  }
-
-  if (icon === "patient-services") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <circle cx="12" cy="8" r="3.5" />
-        <path d="M4.5 21a7.5 7.5 0 0 1 15 0" />
       </svg>
     );
   }
@@ -122,7 +105,7 @@ export default function QuickAccess() {
 
         .home-page__card-grid {
           display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 1rem;
         }
 
@@ -147,10 +130,6 @@ export default function QuickAccess() {
 
         .home-page__card-entrance--3 {
           animation-delay: 260ms;
-        }
-
-        .home-page__card-entrance--4 {
-          animation-delay: 340ms;
         }
 
         @keyframes home-quick-access-card-enter {
