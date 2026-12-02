@@ -1,36 +1,87 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+
 import SpecialistList from "../../components/specialists/SpecialistList";
-import { getSpecialistsWithHospitals } from "../../lib/specialists";
+import SpecialistSearch from "../../components/specialists/SpecialistSearch";
+import {
+  getSpecialties,
+  searchSpecialists,
+  specialistSearchSchema,
+} from "../../lib/specialists";
 
 export const metadata: Metadata = {
-  title: "Find a Specialist",
+  title: "Find a Doctor",
   description:
     "Browse healthcare professionals by medical specialty and view hospital affiliations across the Team 07 Hospital network.",
   openGraph: {
-    title: "Find a Specialist | Team 07 Hospital",
+    title: "Find a Doctor | Team 07 Hospital",
     description:
       "Browse healthcare professionals by medical specialty and view hospital affiliations across the Team 07 Hospital network.",
     type: "website",
   },
 };
 
-export default async function SpecialistsPage() {
-  const specialists = await getSpecialistsWithHospitals();
+type DirectorySearchParams = {
+  q?: string | string[];
+  specialty?: string | string[];
+};
 
+interface SpecialistsPageProps {
+  searchParams: Promise<DirectorySearchParams>;
+}
+
+function firstValue(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}
+
+async function SpecialistDirectory({ searchParams }: SpecialistsPageProps) {
+  const params = await searchParams;
+  const filters = specialistSearchSchema.parse({
+    q: firstValue(params.q).trim().slice(0, 100),
+    specialty: firstValue(params.specialty),
+  });
+  const [specialties, specialists] = await Promise.all([
+    getSpecialties(),
+    searchSpecialists(filters),
+  ]);
+
+  return (
+    <>
+      <SpecialistSearch
+        initialQuery={filters.q}
+        initialSpecialty={filters.specialty}
+        specialties={specialties}
+      />
+      <SpecialistList specialists={specialists} />
+    </>
+  );
+}
+
+export default function SpecialistsPage({
+  searchParams,
+}: SpecialistsPageProps) {
   return (
     <>
       <div className="specialists-page">
         <section aria-labelledby="specialists-page-title">
           <header className="specialists-page__header">
             <p className="specialists-page__eyebrow">Care across our network</p>
-            <h1 id="specialists-page-title">Find a specialist</h1>
+            <h1 id="specialists-page-title">Find a doctor</h1>
             <p className="specialists-page__description">
-              Browse healthcare professionals by specialty and see the
-              hospital associated with each profile.
+              Search doctors by name or specialty and see their associated
+              hospital.
             </p>
           </header>
 
-          <SpecialistList specialists={specialists} />
+          <Suspense
+            fallback={
+              <p className="text-(--color-muted)" role="status">
+                Loading doctors...
+              </p>
+            }
+          >
+            <SpecialistDirectory searchParams={searchParams} />
+          </Suspense>
         </section>
       </div>
 

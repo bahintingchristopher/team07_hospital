@@ -4,14 +4,13 @@ import { notFound } from "next/navigation";
 
 import DoctorAvailabilityPanel from "../../../components/availability/DoctorAvailabilityPanel";
 import SpecialistDetail from "../../../components/specialists/SpecialistDetail";
-import { getHospitalById } from "../../../lib/hospitals-db";
-import { getSpecialistById } from "../../../lib/specialists";
+import { getSpecialistWithHospitalById } from "../../../lib/specialists";
 
 export async function generateMetadata({
   params,
 }: SpecialistPageProps): Promise<Metadata> {
   const { id } = await params;
-  const specialist = await getSpecialistById(id);
+  const specialist = await getSpecialistWithHospitalById(id);
 
   if (!specialist) {
     return {
@@ -20,8 +19,7 @@ export async function generateMetadata({
     };
   }
 
-  const hospital = await getHospitalById(specialist.hospitalId);
-  const hospitalLabel = hospital ? ` at ${hospital.name}` : "";
+  const hospitalLabel = ` at ${specialist.hospital.name}`;
   const description = `View profile, specialty details, and appointment availability for ${specialist.name} (${specialist.specialty})${hospitalLabel}.`;
 
   return {
@@ -39,22 +37,18 @@ interface SpecialistPageProps {
   params: Promise<{ id: string }>;
 }
 
-async function SpecialistProfile({
-  params,
-}: SpecialistPageProps) {
+async function SpecialistProfile({ params }: SpecialistPageProps) {
   const { id } = await params;
-  const specialist = await getSpecialistById(id);
+  const specialist = await getSpecialistWithHospitalById(id);
 
   if (!specialist) {
     notFound();
   }
 
-  const hospital = await getHospitalById(specialist.hospitalId);
-
   return (
     <>
       <SpecialistDetail
-        hospital={hospital}
+        hospital={specialist.hospital}
         specialist={specialist}
       />
 
@@ -73,7 +67,7 @@ export default function SpecialistPage({ params }: SpecialistPageProps) {
         <Suspense
           fallback={
             <p className="specialist-profile-page__loading" role="status">
-              Loading specialist profileâ€¦
+              Loading specialist profile...
             </p>
           }
         >

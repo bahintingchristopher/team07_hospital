@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { SpecialistWithHospital } from "../../lib/specialists";
 import SpecialistCard from "./SpecialistCard";
 
@@ -5,13 +7,19 @@ interface SpecialistListProps {
   specialists: SpecialistWithHospital[];
 }
 
-export default function SpecialistList({
-  specialists,
-}: SpecialistListProps) {
+export default function SpecialistList({ specialists }: SpecialistListProps) {
+  const count = specialists.length;
+
   return (
     <>
-      {specialists.length > 0 ? (
-        <ul className="specialist-list" aria-label="Specialists">
+      <p
+        aria-live="polite"
+        className="mb-4 text-sm font-semibold text-(--color-muted)"
+      >
+        {count} {count === 1 ? "doctor" : "doctors"} found
+      </p>
+      {count > 0 ? (
+        <ul className="specialist-list" aria-label="Doctors">
           {specialists.map((specialist) => (
             <li className="specialist-list__item" key={specialist.id}>
               <SpecialistCard
@@ -22,9 +30,17 @@ export default function SpecialistList({
           ))}
         </ul>
       ) : (
-        <p className="specialist-list__empty" role="status">
-          No specialists are currently available.
-        </p>
+        <div className="specialist-list__empty">
+          <p role="status" className="m-0">
+            No doctors match your search.
+          </p>
+          <Link
+            href="/specialists"
+            className="mt-3 inline-block rounded-sm font-semibold text-(--color-primary) underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+          >
+            Clear filters
+          </Link>
+        </div>
       )}
 
       <style>{`

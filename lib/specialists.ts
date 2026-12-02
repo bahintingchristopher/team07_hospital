@@ -1,5 +1,13 @@
 import type { Hospital, Specialist } from "./types";
 import { getDb } from "./db";
+import { z } from "zod";
+
+export const specialistSearchSchema = z.object({
+  q: z.string().trim().max(100).optional().default(""),
+  specialty: z.string().optional().default(""),
+});
+
+export type SpecialistSearchInput = z.infer<typeof specialistSearchSchema>;
 
 interface SpecialistRow {
   id: string;
@@ -56,6 +64,10 @@ const specialistWithHospitalColumns = `
   h.region AS hospital_region, h.country AS hospital_country
 `;
 
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
 export function isValidSpecialistId(id: string): boolean {
   return /^specialist-\d{3}$/.test(id);
 }
@@ -63,13 +75,42 @@ export function isValidSpecialistId(id: string): boolean {
 export async function getSpecialistsWithHospitals(): Promise<
   SpecialistWithHospital[]
 > {
+  return searchSpecialists({ q: "", specialty: "" });
+}
+
+export async function searchSpecialists(
+  filters: SpecialistSearchInput,
+): Promise<SpecialistWithHospital[]> {
+  const conditions: string[] = [];
+  const parameters: string[] = [];
+  const query = filters.q.trim().slice(0, 100);
+
+  if (query) {
+    parameters.push(`%${escapeLikePattern(query)}%`);
+    conditions.push(`s.name ILIKE $${parameters.length} ESCAPE E'\\\\'`);
+  }
+
+  if (filters.specialty) {
+    parameters.push(filters.specialty);
+    conditions.push(`s.specialty = $${parameters.length}`);
+  }
+
   const rows = await getDb().query<SpecialistWithHospitalRow>(
     `SELECT ${specialistWithHospitalColumns}
      FROM specialists s
      JOIN hospitals h ON h.id = s.hospital_id
-     ORDER BY s.id`,
+     ${conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : ""}
+     ORDER BY s.name, s.id`,
+    parameters,
   );
   return rows.map(mapSpecialistWithHospital);
+}
+
+export async function getSpecialties(): Promise<string[]> {
+  const rows = await getDb().query<{ specialty: string }>(
+    "SELECT DISTINCT specialty FROM specialists ORDER BY specialty",
+  );
+  return rows.map((row) => row.specialty);
 }
 
 export async function getSpecialists(): Promise<Specialist[]> {
@@ -87,6 +128,20 @@ export async function getSpecialistById(
     [id],
   );
   return rows[0] ? mapSpecialist(rows[0]) : null;
+}
+
+export async function getSpecialistWithHospitalById(
+  id: string,
+): Promise<SpecialistWithHospital | null> {
+  const rows = await getDb().query<SpecialistWithHospitalRow>(
+    `SELECT ${specialistWithHospitalColumns}
+     FROM specialists s
+     JOIN hospitals h ON h.id = s.hospital_id
+     WHERE s.id = $1
+     LIMIT 1`,
+    [id],
+  );
+  return rows[0] ? mapSpecialistWithHospital(rows[0]) : null;
 }
 
 export async function getSpecialistsByHospital(
