@@ -1,5 +1,7 @@
 // components/auth/AccountPanel.tsx
 
+import Link from "next/link";
+
 import { linkProviderAction, signOutAction } from "../../lib/auth/actions";
 import type { OAuthProviderOption } from "../../lib/auth/auth";
 import type { UserRole } from "../../lib/auth/schemas";
@@ -10,6 +12,7 @@ import AuthCard from "./AuthCard";
 const ROLE_LABELS: Record<UserRole, string> = {
   patient: "Patient",
   pending_doctor: "Doctor (waiting for approval)",
+  rejected_doctor: "Doctor (application rejected)",
   doctor: "Doctor",
   admin: "Administrator",
 };
@@ -64,6 +67,22 @@ export default function AccountPanel({
         <p className="mt-5 mb-0 rounded-(--radius-control) border border-(--color-border) bg-(--color-background) px-4 py-3 text-sm">
           Your doctor account is waiting for an administrator to approve it.
           Until then, you cannot see patient information.
+        </p>
+      ) : null}
+      {user.role === "rejected_doctor" ? (
+        <p className="mt-5 mb-0 rounded-(--radius-control) border border-(--color-border) bg-(--color-background) px-4 py-3 text-sm">
+          Your doctor application was not approved. Contact an administrator if
+          you believe this decision should be reviewed.
+        </p>
+      ) : null}
+      {user.role === "admin" ? (
+        <p className="mt-5 mb-0">
+          <Link
+            href="/admin/doctor-approvals"
+            className="font-semibold text-(--color-primary) underline"
+          >
+            Manage doctor applications
+          </Link>
         </p>
       ) : null}
 
