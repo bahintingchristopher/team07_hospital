@@ -30,7 +30,7 @@ describe("booking checkout helpers", () => {
     const returnTo = bookingPagePath({
       specialistId: "specialist-001",
       date: "2026-12-09",
-      slotId: "demo-slot:hospital-001:specialist-001:2026-12-09:0900",
+      slotId: "10000000-0000-4000-8000-202612090900",
     });
 
     expect(loginRedirectPath(returnTo)).toBe(

@@ -1,10 +1,6 @@
 import "server-only";
 
-import {
-  getMockDoctorAvailability,
-  getPrisma,
-  isMockAvailabilityEnabled,
-} from "../db";
+import { getPrisma } from "../db";
 import type {
   AvailabilitySlot,
   AvailabilitySlotStatus,
@@ -55,10 +51,6 @@ export async function getDoctorAvailability({
   from,
   to,
 }: DoctorAvailabilityQuery): Promise<DoctorAvailability | null> {
-  if (isMockAvailabilityEnabled()) {
-    return getMockDoctorAvailability({ doctorId, from, to });
-  }
-
   const prisma = getPrisma();
 
   const doctor = await prisma.doctor.findUnique({
@@ -110,6 +102,5 @@ export async function getDoctorAvailability({
     from,
     to,
     slots,
-    source: "database",
   };
 }

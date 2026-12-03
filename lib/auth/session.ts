@@ -1,25 +1,25 @@
 import "server-only";
 
-import { bookingIdentityProvider } from "../booking/services";
+import { getCurrentUser } from "./current-user";
 
 export interface PatientSession {
   subjectId: string;
-  patientId: string | null;
+  patientId: string;
   name: string | null;
   email: string | null;
 }
 
 export async function getSignedInPatientSession(): Promise<PatientSession | null> {
-  const identity = await bookingIdentityProvider.getCurrentIdentity();
+  const user = await getCurrentUser();
 
-  if (!identity) {
+  if (!user || user.role !== "patient" || !user.patientId) {
     return null;
   }
 
   return {
-    subjectId: identity.subjectId,
-    patientId: identity.patientId,
-    name: identity.profile.name,
-    email: identity.profile.email,
+    subjectId: user.id,
+    patientId: user.patientId,
+    name: user.name,
+    email: user.email,
   };
 }

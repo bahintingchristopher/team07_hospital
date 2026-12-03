@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { DeliveryTracker } from "../../components/DeliveryTracker";
-import { getAllDeliveryRequests } from "../../lib/deliveries";
+import { getSignedInPatientSession } from "../../lib/auth/session";
+import { getDeliveryRequestsForPatient } from "../../lib/deliveries";
 import { getHospitals } from "../../lib/hospitals-db";
 import { getMedicines } from "../../lib/medicines";
-import { getPatients } from "../../lib/patients";
 
 export const metadata: Metadata = {
   title: "Medicine Delivery Tracking",
@@ -18,10 +18,12 @@ export const metadata: Metadata = {
 };
 
 export default async function DeliveryTrackingPage() {
-  const [deliveries, hospitals, patients] = await Promise.all([
-    getAllDeliveryRequests(),
+  const session = await getSignedInPatientSession();
+  const [deliveries, hospitals] = await Promise.all([
+    session?.patientId
+      ? getDeliveryRequestsForPatient(session.patientId)
+      : Promise.resolve([]),
     getHospitals(),
-    getPatients(),
   ]);
   const medicines = getMedicines();
 
@@ -29,7 +31,7 @@ export default async function DeliveryTrackingPage() {
     <DeliveryTracker
       allDeliveries={deliveries}
       hospitals={hospitals}
-      patients={patients}
+      patientId={session?.patientId ?? null}
       medicines={medicines}
     />
   );

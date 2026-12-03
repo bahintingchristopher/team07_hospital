@@ -12,7 +12,43 @@ import {
 
 // Fake database pieces: the test only checks the booking rules of issue #4.
 vi.mock("server-only", () => ({}));
-vi.mock("../db", () => ({ getDb: () => ({ query: async () => [] }) }));
+vi.mock("../db", () => ({
+  getDb: () => ({
+    query: async (sql: string, params: unknown[] = []) => {
+      if (sql.includes('SELECT id, "startsAt"::text AS starts_at')) {
+        const from = new Date(String(params[1]));
+        const to = new Date(String(params[2]));
+        const slots = [];
+
+        for (
+          const date = new Date(from);
+          date < to;
+          date.setUTCDate(date.getUTCDate() + 1)
+        ) {
+          for (const time of ["09:00", "10:30", "13:30", "15:00"]) {
+            const startsAt = `${date.toISOString().slice(0, 10)}T${time}:00.000Z`;
+            if (new Date(startsAt) >= from && new Date(startsAt) < to) {
+              const dateId = startsAt.slice(0, 10).replace(/-/g, "");
+              const timeId = time.replace(":", "");
+              slots.push({
+                id: `10000000-0000-4000-8000-${dateId}${timeId}`,
+                starts_at: startsAt,
+              });
+            }
+          }
+        }
+
+        return slots;
+      }
+
+      if (sql.includes("FROM time_slots AS time_slot")) {
+        return [{ status: "AVAILABLE", booking_status: null }];
+      }
+
+      return [];
+    },
+  }),
+}));
 vi.mock("../auth/booking-identity", () => ({
   getSessionBookingIdentity: async () => null,
 }));
@@ -76,11 +112,12 @@ function createServices(identity: BookingIdentity | null) {
 }
 
 function bookingBody(date: string, time: string) {
+  const dateId = date.replace(/-/g, "");
   return {
     hospitalId: "hospital-001",
     specialistId: "specialist-001",
     date,
-    slotId: `demo-slot:hospital-001:specialist-001:${date}:${time}`,
+    slotId: `10000000-0000-4000-8000-${dateId}${time}`,
     contactName: "Ana Lopez",
     contactEmail: "ana@example.com",
     contactPhone: "",

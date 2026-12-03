@@ -17,8 +17,7 @@ export async function GET() {
     );
   }
 
-  const patientKey = session.patientId ?? session.subjectId;
-  const deliveries = getDeliveryRequestsForPatient(patientKey);
+  const deliveries = await getDeliveryRequestsForPatient(session.patientId);
 
   return NextResponse.json({ deliveries });
 }
@@ -63,9 +62,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const patientKey = session.patientId ?? session.subjectId;
     const delivery = await createDeliveryRequest({
-      patientId: patientKey,
+      patientId: session.patientId,
       hospitalId: body.hospitalId,
       deliveryAddress: body.deliveryAddress!,
       contactPhone: body.contactPhone!,
@@ -81,9 +79,11 @@ export async function POST(request: Request) {
       },
       { status: 201 },
     );
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Unable to process delivery request.";
-    return NextResponse.json({ error: message }, { status: 409 });
+  } catch (error) {
+    console.error("Failed to create delivery request", error);
+    return NextResponse.json(
+      { error: "Unable to save the delivery request. Please try again." },
+      { status: 500 },
+    );
   }
 }

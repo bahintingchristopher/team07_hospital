@@ -37,67 +37,10 @@ export interface BookingIdentityProvider {
   getCurrentIdentity(): Promise<BookingIdentity | null>;
 }
 
-/**
- * MOCK: NOT A REAL LOGIN.
- * Fake identities ("Alex Morgan", "Jordan Demo") for testing bookings without a database.
- * Used only when BOOKING_DEMO_IDENTITY is set in .env.local, and never in production.
- * TODO: delete this class when every teammate can sign in with a real account.
- */
-export class MockBookingIdentityProvider
-  implements BookingIdentityProvider
-{
-  async getCurrentIdentity(): Promise<BookingIdentity | null> {
-    const mode = process.env.BOOKING_DEMO_IDENTITY ?? "signed-in";
-
-    if (mode === "guest") {
-      return null;
-    }
-
-    if (mode === "signed-in") {
-      return {
-        subjectId: "demo-account-001",
-        patientId: null,
-        profile: {
-          name: "Alex Morgan",
-          email: "alex.morgan@example.com",
-          phone: "+1-202-555-0199",
-        },
-      };
-    }
-
-    if (mode === "signed-in-incomplete") {
-      return {
-        subjectId: "demo-account-incomplete-001",
-        patientId: null,
-        profile: {
-          name: "Jordan Demo",
-          email: null,
-          phone: null,
-        },
-      };
-    }
-
-    throw new Error(
-      "BOOKING_DEMO_IDENTITY must be guest, signed-in, or signed-in-incomplete.",
-    );
-  }
-}
-
-// MOCK switch: true only when BOOKING_DEMO_IDENTITY is set and the app is not in production.
-const useMockIdentity =
-  process.env.NODE_ENV !== "production" &&
-  Boolean(process.env.BOOKING_DEMO_IDENTITY);
-
-if (useMockIdentity) {
-  console.warn(
-    "[MOCK] BOOKING_DEMO_IDENTITY is set: bookings use a fake identity, not the real login.",
-  );
-}
-
 /** The real signed-in user (any role) by default. Visitors get null. */
-export const bookingIdentityProvider: BookingIdentityProvider = useMockIdentity
-  ? new MockBookingIdentityProvider()
-  : { getCurrentIdentity: () => getSessionBookingIdentity() };
+export const bookingIdentityProvider: BookingIdentityProvider = {
+  getCurrentIdentity: () => getSessionBookingIdentity(),
+};
 
 export interface SlotSelection {
   hospitalId: string;
@@ -254,8 +197,6 @@ export interface BookingAvailabilityService {
   isSlotAvailable(slot: BookingSlot, now: Date): Promise<boolean>;
 }
 
-const mockSlotStartTimes = ["09:00", "10:30", "13:30", "15:00"] as const;
-
 export class DatabaseBookingAvailabilityService
   implements BookingAvailabilityService
 {
@@ -287,26 +228,59 @@ export class DatabaseBookingAvailabilityService
       return [];
     }
 
-    return mockSlotStartTimes.map((startTime) => ({
-      id: [
-        "demo-slot",
-        selection.hospitalId,
-        selection.specialistId,
-        selection.date,
-        startTime.replace(":", ""),
-      ].join(":"),
-      hospitalId: selection.hospitalId,
-      specialistId: selection.specialistId,
-      date: selection.date,
-      startTime,
-      timeZone,
-      startsAt: `${selection.date}T${startTime}:00.000Z`,
-    }));
+    const start = new Date(`${selection.date}T00:00:00.000Z`);
+    const end = new Date(`${nextIsoDate(selection.date)}T00:00:00.000Z`);
+    const rows = await getDb().query<{
+      id: string;
+      starts_at: string;
+    }>(
+      `SELECT id, "startsAt"::text AS starts_at
+       FROM time_slots
+       WHERE "doctorId" = $1
+         AND "startsAt" >= $2::timestamptz
+         AND "startsAt" < $3::timestamptz
+       ORDER BY "startsAt" ASC`,
+      [specialist.id, start.toISOString(), end.toISOString()],
+    );
+
+    return rows.map((row) => {
+      const startsAt = new Date(row.starts_at).toISOString();
+
+      return {
+        id: row.id,
+        hospitalId: hospital.id,
+        specialistId: specialist.id,
+        date: startsAt.slice(0, 10),
+        startTime: startsAt.slice(11, 16),
+        timeZone,
+        startsAt,
+      };
+    });
   }
 
   async isSlotAvailable(slot: BookingSlot, now: Date): Promise<boolean> {
+    if (Date.parse(slot.startsAt) <= now.getTime()) {
+      return false;
+    }
+
+    const rows = await getDb().query<{
+      status: string;
+      booking_status: string | null;
+    }>(
+      `SELECT time_slot.status::text AS status,
+              booking.status::text AS booking_status
+       FROM time_slots AS time_slot
+       LEFT JOIN bookings AS booking
+         ON booking."timeSlotId" = time_slot.id
+       WHERE time_slot.id = $1
+       LIMIT 1`,
+      [slot.id],
+    );
+    const timeSlot = rows[0];
+
     return (
-      Date.parse(slot.startsAt) > now.getTime() &&
+      timeSlot?.status === "AVAILABLE" &&
+      timeSlot.booking_status !== "CONFIRMED" &&
       !(await this.repository.hasSlotRequest(slot.id))
     );
   }
