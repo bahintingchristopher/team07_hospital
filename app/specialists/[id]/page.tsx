@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import DoctorAvailabilityPanel from "../../../components/availability/DoctorAvailabilityPanel";
 import SpecialistDetail from "../../../components/specialists/SpecialistDetail";
+import { SpecialistProfileSkeleton } from "../../../components/ui/Skeletons";
 import { getSpecialistWithHospitalById } from "../../../lib/specialists";
 
 export async function generateMetadata({
@@ -64,13 +65,7 @@ export default function SpecialistPage({ params }: SpecialistPageProps) {
   return (
     <>
       <div className="specialist-profile-page">
-        <Suspense
-          fallback={
-            <p className="specialist-profile-page__loading" role="status">
-              Loading specialist profile...
-            </p>
-          }
-        >
+        <Suspense fallback={<SpecialistProfileSkeleton />}>
           <SpecialistProfile params={params} />
         </Suspense>
       </div>
@@ -80,13 +75,6 @@ export default function SpecialistPage({ params }: SpecialistPageProps) {
           width: min(900px, calc(100% - 2rem));
           margin-inline: auto;
           padding-block: clamp(1.5rem, 5vw, 3.5rem);
-        }
-
-        .specialist-profile-page__loading {
-          margin: 0;
-          padding: 1.5rem;
-          color: var(--color-muted);
-          text-align: center;
         }
 
         @media (max-width: 600px) {

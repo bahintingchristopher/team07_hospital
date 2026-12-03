@@ -7,6 +7,7 @@ import { Suspense } from "react";
 
 import AppointmentForm from "../../../components/appointments/AppointmentForm";
 import { ButtonStyles } from "../../../components/ui/Button";
+import { NewAppointmentSkeleton } from "../../../components/ui/Skeletons";
 import { getSignedInPatientSession } from "../../../lib/auth/session";
 import { bookingPagePath, loginRedirectPath } from "../../../lib/booking/checkout";
 import {
@@ -127,13 +128,7 @@ export default function NewAppointmentPage({
             <p className="new-appointment-page__eyebrow">Patient services</p>
             <h1 id="new-appointment-title">Book an appointment</h1>
 
-            <Suspense
-              fallback={
-                <p className="new-appointment-page__description">
-                  Loading appointment times…
-                </p>
-              }
-            >
+            <Suspense fallback={<NewAppointmentSkeleton />}>
               <AppointmentBooking searchParams={searchParams} />
             </Suspense>
           </header>

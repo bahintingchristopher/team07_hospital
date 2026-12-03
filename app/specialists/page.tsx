@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import SpecialistList from "../../components/specialists/SpecialistList";
 import SpecialistSearch from "../../components/specialists/SpecialistSearch";
+import { SpecialistsResultsSkeleton } from "../../components/ui/Skeletons";
 import {
   getSpecialties,
   searchSpecialists,
@@ -73,13 +74,7 @@ export default function SpecialistsPage({
             </p>
           </header>
 
-          <Suspense
-            fallback={
-              <p className="text-(--color-muted)" role="status">
-                Loading doctors...
-              </p>
-            }
-          >
+          <Suspense fallback={<SpecialistsResultsSkeleton />}>
             <SpecialistDirectory searchParams={searchParams} />
           </Suspense>
         </section>

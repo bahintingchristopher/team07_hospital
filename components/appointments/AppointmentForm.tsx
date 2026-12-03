@@ -14,6 +14,7 @@ import {
 import type { BookingFormValues } from "../../lib/booking/schema";
 import type { BookingSlot } from "../../lib/types";
 import Input from "../ui/Input";
+import { BookingSlotsSkeleton } from "../ui/Skeletons";
 import BookingConfirmation from "./BookingConfirmation";
 
 interface AppointmentFormProps {
@@ -305,11 +306,7 @@ export default function AppointmentForm({
             />
           </label>
 
-          {slotsState.kind === "loading" ? (
-            <p role="status" className="m-0 text-sm text-(--color-muted)">
-              Loading available times…
-            </p>
-          ) : null}
+          {slotsState.kind === "loading" ? <BookingSlotsSkeleton /> : null}
 
           {slotsState.kind === "error" ? (
             <div
