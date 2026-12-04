@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import DoubleChevronIcon from "../ui/DoubleChevronIcon";
 import type { Hospital, Specialist } from "../../lib/types";
 
 interface SpecialistCardProps {
@@ -47,7 +48,7 @@ export default function SpecialistCard({
           </span>
 
           <span className="specialist-card__action" aria-hidden="true">
-            View profile <span>→</span>
+            View profile <DoubleChevronIcon />
           </span>
         </Link>
       </article>
@@ -133,6 +134,11 @@ export default function SpecialistCard({
           gap: 0.4rem;
           color: var(--color-primary);
           font-weight: 700;
+        }
+
+        .specialist-card__action svg {
+          width: 16px;
+          height: 16px;
         }
 
         @media (max-width: 600px) {

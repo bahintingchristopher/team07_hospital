@@ -9,23 +9,26 @@ export const metadata: Metadata = {
   title: "Medicine Delivery Tracking",
   description:
     "Track prescription and pharmacy delivery requests, fulfillment status, and destination hospital details.",
+  robots: { index: false, follow: false },
   openGraph: {
     title: "Medicine Delivery Tracking | Team 07 Hospital",
     description:
       "Track prescription and pharmacy delivery requests, fulfillment status, and destination hospital details.",
+    url: "/delivery-tracking",
+    siteName: "Team 07 Hospital",
     type: "website",
   },
 };
 
 export default async function DeliveryTrackingPage() {
   const session = await getSignedInPatientSession();
-  const [deliveries, hospitals] = await Promise.all([
+  const [deliveries, hospitals, medicines] = await Promise.all([
     session?.patientId
       ? getDeliveryRequestsForPatient(session.patientId)
       : Promise.resolve([]),
     getHospitals(),
+    getMedicines(),
   ]);
-  const medicines = getMedicines();
 
   return (
     <DeliveryTracker

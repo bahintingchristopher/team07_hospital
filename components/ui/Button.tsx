@@ -5,6 +5,8 @@ import type {
   ReactNode,
 } from "react";
 
+import DoubleChevronIcon from "./DoubleChevronIcon";
+
 type ButtonVariant = "primary" | "secondary";
 
 interface SharedButtonProps {
@@ -14,7 +16,9 @@ interface SharedButtonProps {
 }
 
 type ButtonLinkProps = SharedButtonProps &
-  Omit<ComponentPropsWithoutRef<typeof Link>, "children" | "className">;
+  Omit<ComponentPropsWithoutRef<typeof Link>, "children" | "className"> & {
+    direction?: "forward" | "back";
+  };
 
 interface ButtonProps
   extends SharedButtonProps,
@@ -28,8 +32,14 @@ interface ButtonProps
 function getButtonClassName(
   variant: ButtonVariant,
   className?: string,
+  direction?: "forward" | "back",
 ): string {
-  return ["ui-button", `ui-button--${variant}`, className]
+  return [
+    "ui-button",
+    `ui-button--${variant}`,
+    direction === "back" ? "ui-button--back" : "",
+    className,
+  ]
     .filter(Boolean)
     .join(" ");
 }
@@ -38,23 +48,23 @@ export function ButtonLink({
   children,
   className,
   variant = "primary",
+  direction = "forward",
   ...props
 }: ButtonLinkProps) {
   return (
     <Link
-      className={getButtonClassName(variant, className)}
+      className={getButtonClassName(variant, className, direction)}
       {...props}
     >
+      {direction === "back" ? (
+        <DoubleChevronIcon className="ui-button__icon" direction="left" />
+      ) : null}
+
       <span className="ui-button__label">{children}</span>
 
-      <svg
-        className="ui-button__icon"
-        viewBox="0 0 20 20"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path d="M4 10h12M11 5l5 5-5 5" />
-      </svg>
+      {direction === "forward" ? (
+        <DoubleChevronIcon className="ui-button__icon" />
+      ) : null}
     </Link>
   );
 }
@@ -105,12 +115,12 @@ export function ButtonStyles() {
 
       .ui-button--primary {
         background: var(--color-primary);
-        color: #ffffff;
+        color: var(--color-surface);
       }
 
       .ui-button--primary:hover:not(:disabled) {
         background: var(--color-primary-hover);
-        color: #ffffff;
+        color: var(--color-surface);
         box-shadow: 0 8px 18px rgb(45 106 79 / 18%);
         transform: translateY(-2px);
       }
@@ -152,12 +162,16 @@ export function ButtonStyles() {
         stroke: currentColor;
         stroke-linecap: round;
         stroke-linejoin: round;
-        stroke-width: 1.8;
+        stroke-width: 2.6;
         transition: transform 180ms ease;
       }
 
       .ui-button:hover .ui-button__icon {
         transform: translateX(2px);
+      }
+
+      .ui-button--back:hover .ui-button__icon {
+        transform: translateX(-2px);
       }
 
       @media (prefers-reduced-motion: reduce) {

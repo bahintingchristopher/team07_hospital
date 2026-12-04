@@ -450,7 +450,7 @@ export function MedicineCatalog({
           background: var(--color-primary-soft);
           border: 1px solid var(--color-primary);
           border-radius: 14px;
-          color: #0f172a;
+          color: var(--color-text);
           font-size: 0.94rem;
         }
 
@@ -468,10 +468,10 @@ export function MedicineCatalog({
           gap: 0.85rem;
           padding: 1rem 1.25rem;
           margin-bottom: 1.75rem;
-          background: #ffffff;
-          border: 1px solid #dce5df;
+          background: var(--color-surface);
+          border: 1px solid var(--color-border);
           border-radius: 16px;
-          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+          box-shadow: 0 2px 8px rgb(32 55 43 / 4%);
         }
 
         .catalog-filters__search {
@@ -486,10 +486,10 @@ export function MedicineCatalog({
         .catalog-select {
           width: 100%;
           padding: 0.65rem 0.9rem;
-          border: 1px solid #cbd5e1;
+          border: 1px solid var(--color-border);
           border-radius: 10px;
-          background: #ffffff;
-          color: #0f172a;
+          background: var(--color-surface);
+          color: var(--color-text);
           font-size: 0.92rem;
           font-family: inherit;
         }
@@ -507,7 +507,7 @@ export function MedicineCatalog({
           gap: 0.5rem;
           font-size: 0.9rem;
           font-weight: 600;
-          color: #1e293b;
+          color: var(--color-text);
           cursor: pointer;
           user-select: none;
         }
@@ -530,20 +530,20 @@ export function MedicineCatalog({
           justify-content: space-between;
           padding: 1.35rem;
           border-radius: 16px;
-          border: 1px solid #dce5df;
-          background: #ffffff;
-          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+          border: 1px solid var(--color-border);
+          background: var(--color-surface);
+          box-shadow: 0 2px 8px rgb(32 55 43 / 4%);
           transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
         .med-card--available:hover {
           border-color: var(--color-primary);
-          box-shadow: 0 6px 18px rgba(31, 111, 67, 0.09);
+          box-shadow: 0 6px 18px rgb(45 106 79 / 9%);
         }
 
         .med-card--unavailable {
-          background: #f4f6f5;
-          border-color: #e2e8f0;
+          background: var(--color-background);
+          border-color: var(--color-border);
           opacity: 0.78;
         }
 
@@ -570,25 +570,25 @@ export function MedicineCatalog({
         }
 
         .med-badge--out-of-stock {
-          background: #fee2e2;
-          color: #991b1b;
+          background: var(--color-danger-soft);
+          color: var(--color-danger);
         }
 
         .med-badge--rx {
-          background: #fef3c7;
-          color: #92400e;
+          background: var(--color-warning-soft);
+          color: var(--color-warning);
         }
 
         .med-badge--otc {
-          background: #e2e8f0;
-          color: #334155;
+          background: var(--color-border);
+          color: var(--color-text);
         }
 
         .med-card__name {
           margin: 0;
           font-size: 1.15rem;
           font-weight: 700;
-          color: #0f172a;
+          color: var(--color-text);
         }
 
         .med-card__strength {
@@ -612,13 +612,13 @@ export function MedicineCatalog({
           gap: 0.65rem;
           margin-top: 1.25rem;
           padding-top: 0.9rem;
-          border-top: 1px solid #eef2ef;
+          border-top: 1px solid var(--color-border);
         }
 
         .med-card__price {
           font-size: 1.05rem;
           font-weight: 700;
-          color: #0f172a;
+          color: var(--color-text);
         }
 
         .med-card__actions {
@@ -629,10 +629,10 @@ export function MedicineCatalog({
 
         .med-card__details-btn {
           padding: 0.45rem 0.8rem;
-          border: 1px solid #cbd5e1;
+          border: 1px solid var(--color-border);
           border-radius: 10px;
-          background: #ffffff;
-          color: #0f172a;
+          background: var(--color-surface);
+          color: var(--color-text);
           font-size: 0.82rem;
           font-weight: 600;
           font-family: inherit;
@@ -650,7 +650,7 @@ export function MedicineCatalog({
           border: none;
           border-radius: 10px;
           background: var(--color-primary);
-          color: #ffffff;
+          color: var(--color-surface);
           font-size: 0.82rem;
           font-weight: 600;
           font-family: inherit;
@@ -678,7 +678,7 @@ export function MedicineCatalog({
           border: none;
           border-radius: 6px;
           background: var(--color-primary);
-          color: #ffffff;
+          color: var(--color-surface);
           font-weight: 700;
           cursor: pointer;
         }
@@ -694,8 +694,8 @@ export function MedicineCatalog({
         .catalog-empty {
           padding: 2.5rem 1.5rem;
           text-align: center;
-          background: #f8faf9;
-          border: 1px dashed #cbd5e1;
+          background: var(--color-background);
+          border: 1px dashed var(--color-border);
           border-radius: 16px;
         }
 
@@ -715,7 +715,7 @@ export function MedicineCatalog({
           border: none;
           border-radius: 10px;
           background: var(--color-primary);
-          color: #ffffff;
+          color: var(--color-surface);
           font-weight: 600;
           font-family: inherit;
           cursor: pointer;
@@ -729,15 +729,15 @@ export function MedicineCatalog({
           align-items: center;
           justify-content: center;
           padding: 1rem;
-          background: rgba(15, 23, 42, 0.52);
+          background: var(--color-overlay);
         }
 
         .med-modal {
           width: min(520px, 100%);
           padding: 1.5rem;
           border-radius: 18px;
-          background: #ffffff;
-          box-shadow: 0 20px 40px rgba(15, 23, 42, 0.22);
+          background: var(--color-surface);
+          box-shadow: 0 20px 40px rgb(32 55 43 / 22%);
         }
 
         .med-modal__header {
@@ -769,10 +769,10 @@ export function MedicineCatalog({
 
         .med-modal__close {
           padding: 0.35rem 0.6rem;
-          border: 1px solid #e2e8f0;
+          border: 1px solid var(--color-border);
           border-radius: 8px;
-          background: #ffffff;
-          color: #475569;
+          background: var(--color-surface);
+          color: var(--color-muted);
           cursor: pointer;
         }
 
@@ -783,7 +783,7 @@ export function MedicineCatalog({
           margin: 1.15rem 0 0;
           padding: 1rem;
           border-radius: 12px;
-          background: #f4f7f5;
+          background: var(--color-background);
         }
 
         .med-modal__specs dt {
@@ -796,7 +796,7 @@ export function MedicineCatalog({
           margin: 0.2rem 0 0;
           font-size: 0.92rem;
           font-weight: 700;
-          color: #0f172a;
+          color: var(--color-text);
         }
 
         .med-modal__full-row {
@@ -808,7 +808,7 @@ export function MedicineCatalog({
         }
 
         .text-unavailable {
-          color: #991b1b !important;
+          color: var(--color-danger) !important;
         }
 
         .med-modal__desc {

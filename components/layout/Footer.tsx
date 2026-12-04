@@ -20,7 +20,6 @@ export default async function Footer() {
             <Link
               href="/"
               className="hospital-footer__brand-link"
-              aria-label="Team 07 Hospital home"
             >
               <span className="hospital-footer__logo" aria-hidden="true">
                 <svg
@@ -177,7 +176,7 @@ export default async function Footer() {
           width: 26px;
           height: 26px;
           display: block;
-          fill: #ffffff;
+          fill: var(--color-surface);
         }
 
         .hospital-footer__brand-text {
@@ -282,7 +281,7 @@ export default async function Footer() {
           align-items: center;
           justify-content: center;
           background: var(--color-primary);
-          color: #ffffff;
+          color: var(--color-surface);
           border: 1px solid transparent;
           border-radius: var(--radius-control);
           font-weight: 600;
@@ -296,7 +295,7 @@ export default async function Footer() {
 
         .hospital-footer__button:hover {
           background: var(--color-primary-hover);
-          color: #ffffff;
+          color: var(--color-surface);
         }
 
         .hospital-footer__button:focus-visible {

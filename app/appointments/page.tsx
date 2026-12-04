@@ -14,6 +14,8 @@ export const metadata: Metadata = {
     title: "Appointments | Team 07 Hospital",
     description:
       "View scheduled appointments and check available consultation times with Team 07 Hospital specialists.",
+    url: "/appointments",
+    siteName: "Team 07 Hospital",
     type: "website",
   },
 };

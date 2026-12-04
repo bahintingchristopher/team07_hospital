@@ -17,6 +17,14 @@ export const metadata: Metadata = {
   description:
     "Manage your Team 07 Hospital profile, linked sign-in providers, and patient account settings.",
   robots: { index: false, follow: false },
+  openGraph: {
+    title: "My Account | Team 07 Hospital",
+    description:
+      "Manage your Team 07 Hospital profile, linked sign-in providers, and patient account settings.",
+    url: "/account",
+    siteName: "Team 07 Hospital",
+    type: "website",
+  },
 };
 
 interface AccountPageProps {

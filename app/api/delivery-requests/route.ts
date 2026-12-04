@@ -49,7 +49,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const validation = validateDeliveryPayload(body);
+  let validation: Awaited<ReturnType<typeof validateDeliveryPayload>>;
+  try {
+    validation = await validateDeliveryPayload(body);
+  } catch (error) {
+    console.error("Failed to validate delivery request", error);
+    return NextResponse.json(
+      { error: "Unable to verify medicine availability. Please try again." },
+      { status: 500 },
+    );
+  }
 
   if (!validation.valid) {
     return NextResponse.json(

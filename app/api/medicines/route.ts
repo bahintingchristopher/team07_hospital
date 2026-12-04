@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getMedicines } from "../../../lib/medicines";
+import { getMedicinesFresh } from "../../../lib/medicines";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -8,12 +8,20 @@ export async function GET(request: Request) {
   const query = searchParams.get("q");
   const availableOnly = searchParams.get("availableOnly") === "true";
 
-  const results = getMedicines({
-    hospitalId,
-    category,
-    query,
-    availableOnly,
-  });
+  try {
+    const results = await getMedicinesFresh({
+      hospitalId,
+      category,
+      query,
+      availableOnly,
+    });
 
-  return NextResponse.json({ medicines: results });
+    return NextResponse.json({ medicines: results });
+  } catch (error) {
+    console.error("Failed to load medicines", error);
+    return NextResponse.json(
+      { error: "Unable to load medicines." },
+      { status: 500 },
+    );
+  }
 }

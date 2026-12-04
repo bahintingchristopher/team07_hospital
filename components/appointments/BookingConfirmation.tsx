@@ -73,7 +73,7 @@ export default function BookingConfirmation({
       </dl>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <ButtonLink href="/appointments" variant="primary">
+        <ButtonLink href="/appointments" variant="primary" direction="back">
           Back to appointments
         </ButtonLink>
         <ButtonLink href="/specialists" variant="secondary">

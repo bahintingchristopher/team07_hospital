@@ -20,10 +20,13 @@ export const metadata: Metadata = {
   title: "Book an Appointment",
   description:
     "Select a specialist, date, and available time slot to schedule your hospital visit.",
+  robots: { index: false, follow: false },
   openGraph: {
     title: "Book an Appointment | Team 07 Hospital",
     description:
       "Select a specialist, date, and available time slot to schedule your hospital visit.",
+    url: "/appointments/new",
+    siteName: "Team 07 Hospital",
     type: "website",
   },
 };

@@ -18,6 +18,8 @@ export const metadata: Metadata = {
     title: "Find a Doctor | Team 07 Hospital",
     description:
       "Browse healthcare professionals by medical specialty and view hospital affiliations across the Team 07 Hospital network.",
+    url: "/specialists",
+    siteName: "Team 07 Hospital",
     type: "website",
   },
 };

@@ -5,6 +5,12 @@ export const metadata: Metadata = {
   title: "Page Not Found",
   description: "The requested Team 07 Hospital page could not be found.",
   robots: { index: false, follow: false },
+  openGraph: {
+    title: "Page Not Found | Team 07 Hospital",
+    description: "The requested Team 07 Hospital page could not be found.",
+    siteName: "Team 07 Hospital",
+    type: "website",
+  },
 };
 
 export default function NotFound() {
