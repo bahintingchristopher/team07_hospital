@@ -17,6 +17,14 @@ export async function generateMetadata({
     return {
       title: "Specialist Not Found",
       description: "The requested specialist profile could not be found.",
+      robots: { index: false, follow: false },
+      openGraph: {
+        title: "Specialist Not Found | Team 07 Hospital",
+        description: "The requested specialist profile could not be found.",
+        url: `/specialists/${id}`,
+        siteName: "Team 07 Hospital",
+        type: "website",
+      },
     };
   }
 
@@ -29,6 +37,8 @@ export async function generateMetadata({
     openGraph: {
       title: `${specialist.name} — ${specialist.specialty} | Team 07 Hospital`,
       description,
+      url: `/specialists/${id}`,
+      siteName: "Team 07 Hospital",
       type: "profile",
     },
   };

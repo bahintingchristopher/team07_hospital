@@ -16,6 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://team07-hospital-tau.vercel.app"),
   title: {
     default: "Team 07 Hospital",
     template: "%s | Team 07 Hospital",
@@ -26,6 +27,7 @@ export const metadata: Metadata = {
     title: "Team 07 Hospital",
     description:
       "A patient-facing hospital network portal for finding specialists, booking appointments, browsing medicines, and tracking deliveries.",
+    url: "/",
     siteName: "Team 07 Hospital",
     type: "website",
     locale: "en_US",

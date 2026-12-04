@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import DoubleChevronIcon from "./DoubleChevronIcon";
+
 interface NavigationCardProps {
   className?: string;
   description: string;
@@ -34,13 +36,7 @@ export default function NavigationCard({
       <Link className="ui-navigation-card__link" href={href}>
         <span>{linkLabel}</span>
 
-        <svg
-          viewBox="0 0 20 20"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path d="M4 10h12M11 5l5 5-5 5" />
-        </svg>
+        <DoubleChevronIcon />
       </Link>
     </article>
   );
@@ -144,7 +140,7 @@ export function NavigationCardStyles() {
         stroke: currentColor;
         stroke-linecap: round;
         stroke-linejoin: round;
-        stroke-width: 1.8;
+        stroke-width: 2.6;
         transition: transform 180ms ease;
       }
 

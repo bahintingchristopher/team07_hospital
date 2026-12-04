@@ -122,3 +122,21 @@ model DeliveryItem {
   @@index([deliveryRequestId])
   @@map("delivery_items")
 }
+
+model Medicine {
+  id          String  @id
+  hospitalId  String  @map("hospital_id")
+  name        String
+  genericName String  @map("generic_name")
+  strength    String
+  form        String
+  category    String
+  description String
+  price       Float
+  available   Boolean @default(true)
+  stockCount  Int     @default(0) @map("stock_count")
+  rxRequired  Boolean @default(false) @map("rx_required")
+
+  @@index([hospitalId, category], map: "medicines_hospital_category_idx")
+  @@map("medicines")
+}

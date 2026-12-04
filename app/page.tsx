@@ -15,6 +15,8 @@ export const metadata: Metadata = {
     title: "Team 07 Hospital — Patient Services Portal",
     description:
       "Access the Team 07 Hospital network, connect with medical specialists, schedule appointments, and request home medicine delivery.",
+    url: "/",
+    siteName: "Team 07 Hospital",
     type: "website",
   },
 };

@@ -598,15 +598,15 @@ export function DeliveryTracker({
           gap: 1rem;
           padding: 0.95rem 1.2rem;
           margin-bottom: 1.25rem;
-          background: #f4f7f5;
-          border: 1px solid #dce5df;
+          background: var(--color-background);
+          border: 1px solid var(--color-border);
           border-radius: 14px;
         }
 
         .session-bar__label {
           font-size: 0.88rem;
           font-weight: 700;
-          color: #0f172a;
+          color: var(--color-text);
         }
 
         .session-bar__hint {
@@ -617,10 +617,10 @@ export function DeliveryTracker({
 
         .tracking-select {
           padding: 0.55rem 0.85rem;
-          border: 1px solid #cbd5e1;
+          border: 1px solid var(--color-border);
           border-radius: 10px;
-          background: #ffffff;
-          color: #0f172a;
+          background: var(--color-surface);
+          color: var(--color-text);
           font-size: 0.88rem;
           font-weight: 600;
           font-family: inherit;
@@ -640,10 +640,10 @@ export function DeliveryTracker({
         .delivery-form-card {
           padding: clamp(1.25rem, 3vw, 1.75rem);
           margin-bottom: 1.35rem;
-          background: #ffffff;
+          background: var(--color-surface);
           border: 2px solid var(--color-primary);
           border-radius: 16px;
-          box-shadow: 0 6px 18px rgba(31, 111, 67, 0.08);
+          box-shadow: 0 6px 18px rgb(45 106 79 / 8%);
         }
 
         .delivery-form__title {
@@ -676,7 +676,7 @@ export function DeliveryTracker({
         .delivery-field label {
           font-size: 0.84rem;
           font-weight: 700;
-          color: #1e293b;
+          color: var(--color-text);
         }
 
         .delivery-form__actions {
@@ -690,20 +690,20 @@ export function DeliveryTracker({
         .access-denied-card {
           padding: 2rem 1.5rem;
           border-radius: 16px;
-          border: 1px solid #fecaca;
-          border-left: 4px solid var(--color-danger, #b91c1c);
-          background: #fef2f2;
+          border: 1px solid var(--color-danger);
+          border-left: 4px solid var(--color-danger);
+          background: var(--color-danger-soft);
         }
 
         .access-denied-card h2 {
           margin: 0;
-          color: #991b1b;
+          color: var(--color-danger);
           font-size: 1.25rem;
         }
 
         .access-denied-card p {
           margin: 0.55rem 0 1.25rem;
-          color: #7f1d1d;
+          color: var(--color-danger);
           font-size: 0.95rem;
           line-height: 1.6;
         }
@@ -716,10 +716,10 @@ export function DeliveryTracker({
 
         .tracking-secondary-btn {
           padding: 0.65rem 1rem;
-          border: 1px solid #cbd5e1;
+          border: 1px solid var(--color-border);
           border-radius: 10px;
-          background: #ffffff;
-          color: #0f172a;
+          background: var(--color-surface);
+          color: var(--color-text);
           font-size: 0.88rem;
           font-weight: 600;
           font-family: inherit;
@@ -731,16 +731,16 @@ export function DeliveryTracker({
           flex-wrap: wrap;
           gap: 0.75rem;
           padding: 1rem;
-          background: #ffffff;
-          border: 1px solid #dce5df;
+          background: var(--color-surface);
+          border: 1px solid var(--color-border);
           border-radius: 16px;
-          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+          box-shadow: 0 2px 8px rgb(32 55 43 / 4%);
         }
 
         .tracking-input {
           flex: 1 1 260px;
           padding: 0.7rem 0.95rem;
-          border: 1px solid #cbd5e1;
+          border: 1px solid var(--color-border);
           border-radius: 10px;
           font-size: 0.95rem;
           font-family: inherit;
@@ -757,7 +757,7 @@ export function DeliveryTracker({
           border: none;
           border-radius: 10px;
           background: var(--color-primary);
-          color: #ffffff;
+          color: var(--color-surface);
           font-size: 0.92rem;
           font-weight: 600;
           font-family: inherit;
@@ -772,8 +772,8 @@ export function DeliveryTracker({
           margin: 0.75rem 0;
           padding: 0.75rem 1rem;
           border-radius: 10px;
-          background: #fee2e2;
-          color: #991b1b;
+          background: var(--color-danger-soft);
+          color: var(--color-danger);
           font-size: 0.9rem;
           font-weight: 600;
         }
@@ -794,10 +794,10 @@ export function DeliveryTracker({
 
         .tracking-pill {
           padding: 0.4rem 0.8rem;
-          border: 1px solid #cbd5e1;
+          border: 1px solid var(--color-border);
           border-radius: 999px;
-          background: #ffffff;
-          color: #334155;
+          background: var(--color-surface);
+          color: var(--color-text);
           font-size: 0.8rem;
           font-weight: 600;
           font-family: inherit;
@@ -813,10 +813,10 @@ export function DeliveryTracker({
         .tracking-card {
           margin-top: 1.5rem;
           padding: clamp(1.25rem, 3vw, 2rem);
-          background: #ffffff;
-          border: 1px solid #dce5df;
+          background: var(--color-surface);
+          border: 1px solid var(--color-border);
           border-radius: 18px;
-          box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+          box-shadow: 0 4px 14px rgb(32 55 43 / 5%);
         }
 
         .tracking-card__top {
@@ -826,7 +826,7 @@ export function DeliveryTracker({
           justify-content: space-between;
           gap: 1rem;
           padding-bottom: 1.25rem;
-          border-bottom: 1px solid #eef2ef;
+          border-bottom: 1px solid var(--color-border);
         }
 
         .tracking-card__ref-label {
@@ -858,8 +858,8 @@ export function DeliveryTracker({
         }
 
         .tracking-badge--awaiting_confirmation {
-          background: #fef3c7;
-          color: #92400e;
+          background: var(--color-warning-soft);
+          color: var(--color-warning);
         }
 
         .tracking-badge--confirmed,
@@ -870,13 +870,13 @@ export function DeliveryTracker({
         }
 
         .tracking-badge--delivered {
-          background: #dcfce7;
-          color: #166534;
+          background: var(--color-success-soft);
+          color: var(--color-success);
         }
 
         .tracking-badge--cancelled {
-          background: #fee2e2;
-          color: #991b1b;
+          background: var(--color-danger-soft);
+          color: var(--color-danger);
         }
 
         .tracking-meta {
@@ -886,7 +886,7 @@ export function DeliveryTracker({
           margin-top: 1.25rem;
           padding: 1rem;
           border-radius: 12px;
-          background: #f4f7f5;
+          background: var(--color-background);
         }
 
         .tracking-meta__label {
@@ -900,7 +900,7 @@ export function DeliveryTracker({
           display: block;
           margin-top: 0.2rem;
           font-size: 0.92rem;
-          color: #0f172a;
+          color: var(--color-text);
         }
 
         .tracking-timeline {
@@ -941,12 +941,12 @@ export function DeliveryTracker({
 
         .timeline-step--done .timeline-step__dot {
           background: var(--color-primary);
-          color: #ffffff;
+          color: var(--color-surface);
         }
 
         .timeline-step--pending .timeline-step__dot {
-          background: #e2e8f0;
-          color: #64748b;
+          background: var(--color-border);
+          color: var(--color-muted);
         }
 
         .timeline-step__content {
@@ -956,7 +956,7 @@ export function DeliveryTracker({
 
         .timeline-step__content strong {
           font-size: 0.94rem;
-          color: #0f172a;
+          color: var(--color-text);
         }
 
         .timeline-step--pending .timeline-step__content strong {
@@ -971,7 +971,7 @@ export function DeliveryTracker({
         .tracking-items {
           margin-top: 1.5rem;
           padding-top: 1.25rem;
-          border-top: 1px solid #eef2ef;
+          border-top: 1px solid var(--color-border);
         }
 
         .tracking-items ul {
@@ -988,7 +988,7 @@ export function DeliveryTracker({
           justify-content: space-between;
           padding: 0.6rem 0.85rem;
           border-radius: 10px;
-          background: #f8faf9;
+          background: var(--color-background);
           font-size: 0.9rem;
         }
 

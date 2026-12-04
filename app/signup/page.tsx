@@ -14,6 +14,14 @@ export const metadata: Metadata = {
   description:
     "Register a new Team 07 Hospital patient account to book appointments and access pharmacy services.",
   robots: { index: false, follow: false },
+  openGraph: {
+    title: "Create Account | Team 07 Hospital",
+    description:
+      "Register a new Team 07 Hospital patient account to book appointments and access pharmacy services.",
+    url: "/signup",
+    siteName: "Team 07 Hospital",
+    type: "website",
+  },
 };
 
 interface SignUpPageProps {

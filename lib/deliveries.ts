@@ -174,9 +174,12 @@ export interface DeliveryValidationError {
   message: string;
 }
 
-export function validateDeliveryPayload(
+export async function validateDeliveryPayload(
   input: Partial<CreateDeliveryRequestInput>,
-): { valid: true; errors: [] } | { valid: false; errors: DeliveryValidationError[] } {
+): Promise<
+  | { valid: true; errors: [] }
+  | { valid: false; errors: DeliveryValidationError[] }
+> {
   const errors: DeliveryValidationError[] = [];
 
   const address = input.deliveryAddress?.trim() ?? "";
@@ -202,14 +205,16 @@ export function validateDeliveryPayload(
       message: "Select at least one available medicine for home delivery.",
     });
   } else {
-    input.items.forEach((item, index) => {
-      const med = item?.medicineId ? getMedicineById(item.medicineId) : null;
+    for (const [index, item] of input.items.entries()) {
+      const med = item?.medicineId
+        ? await getMedicineById(item.medicineId)
+        : null;
       if (!med) {
         errors.push({
           field: `items.${index}.medicineId`,
           message: "Selected medicine could not be found in the hospital catalog.",
         });
-        return;
+        continue;
       }
 
       if (!med.available || med.stockCount <= 0) {
@@ -217,7 +222,7 @@ export function validateDeliveryPayload(
           field: `items.${index}.medicineId`,
           message: `${med.name} (${med.strength}) is currently out of stock and unavailable for delivery.`,
         });
-        return;
+        continue;
       }
 
       const qty = Number(item.quantity);
@@ -232,7 +237,7 @@ export function validateDeliveryPayload(
           message: `Only ${med.stockCount} unit(s) of ${med.name} are available in stock.`,
         });
       }
-    });
+    }
   }
 
   if (errors.length > 0) {
@@ -245,9 +250,11 @@ export function validateDeliveryPayload(
 export async function createDeliveryRequest(
   input: CreateDeliveryRequestInput,
 ): Promise<DeliveryRequest> {
-  const resolvedItems: Array<DeliveryItem & { unitPrice: number; hospitalId: string }> =
-    input.items.map((item) => {
-      const med = getMedicineById(item.medicineId);
+  const resolvedItems: Array<
+    DeliveryItem & { unitPrice: number; hospitalId: string }
+  > = await Promise.all(
+    input.items.map(async (item) => {
+      const med = await getMedicineById(item.medicineId);
       if (!med || !med.available || med.stockCount < item.quantity) {
         throw new Error(
           med
@@ -264,7 +271,8 @@ export async function createDeliveryRequest(
         unitPrice: med.price,
         hospitalId: med.hospitalId,
       };
-    });
+    }),
+  );
 
   if (resolvedItems.length === 0) {
     throw new Error("Select at least one medicine for delivery.");

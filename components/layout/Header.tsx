@@ -107,7 +107,7 @@ export default function Header() {
           width: 26px;
           height: 26px;
           display: block;
-          fill: #ffffff;
+          fill: var(--color-surface);
         }
 
         .hospital-header__brand-text {
@@ -143,6 +143,7 @@ export default function Header() {
           .hospital-header__container {
             width: calc(100% - 1.25rem);
             min-height: 68px;
+            flex-wrap: nowrap;
           }
 
           .hospital-header__logo {

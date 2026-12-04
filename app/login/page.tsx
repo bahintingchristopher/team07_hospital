@@ -14,6 +14,14 @@ export const metadata: Metadata = {
   description:
     "Sign in to your Team 07 Hospital patient or staff account to manage appointments and services.",
   robots: { index: false, follow: false },
+  openGraph: {
+    title: "Sign In | Team 07 Hospital",
+    description:
+      "Sign in to your Team 07 Hospital patient or staff account to manage appointments and services.",
+    url: "/login",
+    siteName: "Team 07 Hospital",
+    type: "website",
+  },
 };
 
 interface LoginPageProps {

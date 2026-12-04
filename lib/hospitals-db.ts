@@ -30,6 +30,8 @@ const hospitalColumns = `
 `;
 
 export async function getHospitals(): Promise<Hospital[]> {
+  "use cache";
+
   const rows = await getDb().query<HospitalRow>(
     `SELECT ${hospitalColumns} FROM hospitals ORDER BY id`,
   );

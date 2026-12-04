@@ -9,6 +9,15 @@ export const metadata: Metadata = {
   title: "Request Medicine Home Delivery",
   description:
     "Submit a home delivery request for available hospital pharmacy medications.",
+  robots: { index: false, follow: false },
+  openGraph: {
+    title: "Request Medicine Home Delivery | Team 07 Hospital",
+    description:
+      "Submit a home delivery request for available hospital pharmacy medications.",
+    url: "/delivery-requests/new",
+    siteName: "Team 07 Hospital",
+    type: "website",
+  },
 };
 
 interface NewDeliveryRequestPageProps {
@@ -24,11 +33,11 @@ export default async function NewDeliveryRequestPage({
     redirect("/login?callbackUrl=/delivery-requests/new");
   }
 
-  const [hospitals, resolvedParams] = await Promise.all([
+  const [hospitals, medicines, resolvedParams] = await Promise.all([
     getHospitals(),
+    getMedicines(),
     searchParams,
   ]);
-  const medicines = getMedicines();
   const parsedQty = resolvedParams.qty
     ? Number.parseInt(resolvedParams.qty, 10)
     : 1;
