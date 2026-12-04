@@ -48,6 +48,7 @@ interface BookedResult {
   requestId: string;
   slot: BookingSlot;
   contactEmail: string;
+  status: "confirmed" | "unresolved";
 }
 
 const LOAD_ERROR = "We could not load the available times. Please try again.";
@@ -66,7 +67,7 @@ function readText(data: FormData, key: string): string {
 }
 
 /**
- * Issue #4: booking form for signed-in users.
+ * Booking form for signed-in patients.
  * Times come from GET /api/appointments/availability and the booking is saved by
  * POST /api/appointments (booking_requests table), which blocks double-booking.
  */
@@ -244,6 +245,7 @@ export default function AppointmentForm({
         requestId: payload.requestId,
         slot: selectedSlot,
         contactEmail: contact.contactEmail,
+        status: payload.status,
       });
       return;
     }
@@ -276,6 +278,7 @@ export default function AppointmentForm({
         slot={booked.slot}
         specialistName={specialistName}
         contactEmail={booked.contactEmail}
+        status={booked.status}
       />
     );
   }
@@ -493,7 +496,7 @@ export default function AppointmentForm({
             disabled={!selectedSlot || isSubmitting}
             onClick={confirmBooking}
           >
-            {isSubmitting ? "Booking…" : "Confirm booking"}
+            {isSubmitting ? "Booking…" : "Confirm appointment"}
           </button>
         </div>
       </dialog>

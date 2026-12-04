@@ -18,12 +18,13 @@ vi.mock("../db", () => ({
 
 interface TestHistoryRow {
   request_id: string;
-  requester_subject_id: string;
+  requester_subject_id: string | null;
   specialist_id: string;
   slot_date: string;
   slot_start_time: string;
+  starts_at: string;
   time_zone: string;
-  status: string;
+  status: "unresolved" | "confirmed" | "cancelled";
   specialist_name: string;
   specialty: string;
   hospital_name: string;
@@ -36,6 +37,7 @@ const bookings: TestHistoryRow[] = [
     specialist_id: "specialist-001",
     slot_date: "2026-12-09",
     slot_start_time: "09:00:00",
+    starts_at: "2026-12-09T09:00:00.000Z",
     time_zone: "UTC",
     status: "unresolved",
     specialist_name: "Dr. Elena Morris",
@@ -48,6 +50,7 @@ const bookings: TestHistoryRow[] = [
     specialist_id: "specialist-002",
     slot_date: "2026-12-10",
     slot_start_time: "10:30:00",
+    starts_at: "2026-12-10T10:30:00.000Z",
     time_zone: "UTC",
     status: "unresolved",
     specialist_name: "Dr. Alex Chen",
@@ -60,6 +63,7 @@ const bookings: TestHistoryRow[] = [
     specialist_id: "specialist-001",
     slot_date: "2026-12-11",
     slot_start_time: "13:30:00",
+    starts_at: "2026-12-11T13:30:00.000Z",
     time_zone: "UTC",
     status: "unresolved",
     specialist_name: "Dr. Elena Morris",
@@ -72,6 +76,7 @@ const bookings: TestHistoryRow[] = [
     specialist_id: "specialist-002",
     slot_date: "2026-12-12",
     slot_start_time: "15:00:00",
+    starts_at: "2026-12-12T15:00:00.000Z",
     time_zone: "UTC",
     status: "unresolved",
     specialist_name: "Dr. Alex Chen",
@@ -84,6 +89,7 @@ const bookings: TestHistoryRow[] = [
     specialist_id: "specialist-001",
     slot_date: "2026-12-13",
     slot_start_time: "09:00:00",
+    starts_at: "2026-12-13T09:00:00.000Z",
     time_zone: "UTC",
     status: "unresolved",
     specialist_name: "Dr. Elena Morris",
@@ -96,10 +102,24 @@ const bookings: TestHistoryRow[] = [
     specialist_id: "specialist-002",
     slot_date: "2026-12-14",
     slot_start_time: "10:30:00",
+    starts_at: "2026-12-14T10:30:00.000Z",
     time_zone: "UTC",
     status: "unresolved",
     specialist_name: "Dr. Alex Chen",
     specialty: "Cardiology",
+    hospital_name: "Green Valley Hospital",
+  },
+  {
+    request_id: "request-patient-confirmed",
+    requester_subject_id: "patient-001",
+    specialist_id: "specialist-001",
+    slot_date: "2099-12-09",
+    slot_start_time: "09:00:00",
+    starts_at: "2099-12-09T09:00:00.000Z",
+    time_zone: "UTC",
+    status: "confirmed",
+    specialist_name: "Dr. Elena Morris",
+    specialty: "Dentistry",
     hospital_name: "Green Valley Hospital",
   },
 ];
@@ -149,7 +169,12 @@ describe("getAppointmentHistory", () => {
     expect(history.map((item) => item.requestId)).toEqual([
       "request-patient-own-doctor-a",
       "request-patient-own-doctor-b",
+      "request-patient-confirmed",
     ]);
+    expect(
+      history.find((item) => item.requestId === "request-patient-confirmed")
+        ?.canCancel,
+    ).toBe(true);
     expect(query.mock.calls[0][0]).toContain("br.requester_subject_id = $1");
     expect(query.mock.calls[0][1]).toEqual(["patient-001"]);
   });
@@ -186,7 +211,12 @@ describe("getAppointmentHistory", () => {
       "request-patient-own-doctor-a",
       "request-other-patient-doctor-a",
       "request-pending-doctor-own",
+      "request-patient-confirmed",
     ]);
+    expect(
+      history.find((item) => item.requestId === "request-patient-confirmed")
+        ?.canCancel,
+    ).toBe(false);
     expect(query.mock.calls[0][0]).toContain("WHERE br.specialist_id = $1");
     expect(query.mock.calls[0][1]).toEqual(["specialist-001"]);
   });

@@ -25,7 +25,7 @@ Live app: https://team07-hospital-tau.vercel.app
 - Users can register at `/signup` and sign in at `/login`.
 - Users choose their role during registration.
 - Doctor registrations start as pending. Administrators review them at `/admin/doctor-approvals`, where they can approve, reject, or reopen an application. Decisions are recorded in `doctor_application_reviews`.
-- Patient features require a signed-in patient account linked to a patient record.
+- Appointment booking is available to signed-in patient accounts, including accounts not yet linked to a patient record. Medicine delivery requires a linked patient record.
 
 ### Specialists Directory
 
@@ -51,9 +51,15 @@ Live app: https://team07-hospital-tau.vercel.app
 |---|---|---|---|
 | GET | `/api/specialists` | List specialists | Public |
 | GET | `/api/specialists/[id]` | Get one specialist | Public |
+| GET | `/api/appointments/availability` | List available slots for a specialist and date | Public |
+| GET | `/api/appointments` | List the signed-in patient's appointments | Signed-in patient |
+| POST | `/api/appointments` | Book an available appointment slot | Signed-in patient |
+| DELETE | `/api/appointments/[id]` | Cancel a future confirmed appointment | Owner patient only |
 | GET | `/api/delivery-requests` | List delivery requests | Signed-in patient |
 | POST | `/api/delivery-requests` | Create a delivery request | Signed-in patient |
 | GET | `/api/delivery-requests/[id]` | Get one delivery request by ID or reference code | Owner patient only |
+
+Appointment booking requires an `Idempotency-Key` header. The API returns `409` if the chosen slot is no longer available or the booking cannot be cancelled. A successful booking is confirmed immediately; canceled slots become available again.
 
 Delivery request responses:
 
@@ -96,10 +102,11 @@ Then initialize the schema and load the fictional sample data:
 ```bash
 npm run db:migrate
 npm run db:seed
+npm run db:prisma:seed
 npm run dev
 ```
 
-The migration command is safe to rerun and records applied files in `schema_migrations`. The seed command is safe to rerun. All seed data is fictional. Never seed production with real patient records.
+The migration command is safe to rerun and records applied files in `schema_migrations`. `db:seed` loads the synthetic hospitals and specialists; `db:prisma:seed` creates doctor availability for the next 14 days. Both seed commands are safe to rerun. Run them only against a development database. All seed data is fictional. Never seed production with real patient records.
 
 ### Creating the First Administrator
 

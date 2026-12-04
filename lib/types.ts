@@ -115,7 +115,7 @@ export interface DoctorAvailability {
   slots: AvailabilitySlot[];
 }
 
-export type BookingRequestStatus = "unresolved";
+export type BookingRequestStatus = "unresolved" | "confirmed" | "cancelled";
 
 export type BookingRequester =
   | {
