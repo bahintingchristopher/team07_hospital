@@ -1,7 +1,32 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+
 import AppointmentList from "../../components/appointments/AppointmentList";
 import { ButtonLink, ButtonStyles } from "../../components/ui/Button";
+import { getCurrentUser } from "../../lib/auth/current-user";
+import { getAppointmentHistory } from "../../lib/booking/history";
 
-export default function AppointmentsPage() {
+export const metadata: Metadata = {
+  title: "Appointments",
+  description:
+    "View scheduled appointments and check available consultation times with Team 07 Hospital specialists.",
+  openGraph: {
+    title: "Appointments | Team 07 Hospital",
+    description:
+      "View scheduled appointments and check available consultation times with Team 07 Hospital specialists.",
+    type: "website",
+  },
+};
+
+export default async function AppointmentsPage() {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    redirect("/login?callbackUrl=/appointments");
+  }
+
+  const appointments = await getAppointmentHistory();
+
   return (
     <>
       <div className="appointments-page">
@@ -12,20 +37,18 @@ export default function AppointmentsPage() {
           <p className="appointments-page__eyebrow">Patient services</p>
           <h1 id="appointments-page-title">Appointments</h1>
           <p className="appointments-page__description">
-            Browse specialists to view their available appointment times and
-            choose a slot. Request submission and personal appointment history
-            are coming soon.
+            Review and manage appointments associated with your account.
           </p>
           <div className="appointments-page__actions">
             <ButtonLink href="/specialists" variant="primary">
               Browse specialists
             </ButtonLink>
             <ButtonLink href="/appointments/new" variant="secondary">
-              View time selection
+              Book an appointment
             </ButtonLink>
           </div>
         </section>
-        <AppointmentList />
+        <AppointmentList appointments={appointments} />
       </div>
 
       <ButtonStyles />

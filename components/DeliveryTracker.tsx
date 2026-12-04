@@ -6,14 +6,13 @@ import type {
   DeliveryStatus,
   Hospital,
   Medicine,
-  Patient,
 } from "../lib/types";
 import { ButtonLink, ButtonStyles } from "./ui/Button";
 
 interface DeliveryTrackerProps {
   allDeliveries: DeliveryRequest[];
   hospitals: Hospital[];
-  patients: Patient[];
+  patientId: string | null;
   medicines: Medicine[];
 }
 
@@ -29,15 +28,15 @@ const STATUS_LABELS: Record<DeliveryStatus, string> = {
 export function DeliveryTracker({
   allDeliveries,
   hospitals,
-  patients,
+  patientId,
   medicines,
 }: DeliveryTrackerProps) {
   const [deliveries, setDeliveries] =
     useState<DeliveryRequest[]>(allDeliveries);
-  const [activePatientId, setActivePatientId] = useState<string>("patient-001");
+  const activePatientId = patientId;
   const [referenceInput, setReferenceInput] = useState("");
   const [selectedDeliveryId, setSelectedDeliveryId] =
-    useState<string>("delivery-001");
+    useState<string>(allDeliveries[0]?.id ?? "");
   const [accessMessage, setAccessMessage] = useState<string | null>(null);
 
   // Delivery Address & Order Request Form State (#9)
@@ -52,6 +51,7 @@ export function DeliveryTracker({
   const [deliveryNotes, setDeliveryNotes] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const availableMedicines = useMemo(
     () => medicines.filter((m) => m.available),
@@ -77,19 +77,7 @@ export function DeliveryTracker({
     selectedDelivery?.hospitalId ??
     "Hospital Pharmacy";
 
-  function handlePatientChange(nextPatientId: string) {
-    setActivePatientId(nextPatientId);
-    setAccessMessage(null);
-    setFormError(null);
-    setFormSuccess(null);
-    setReferenceInput("");
-    const firstOrder = deliveries.find((d) => d.patientId === nextPatientId);
-    if (firstOrder) {
-      setSelectedDeliveryId(firstOrder.id);
-    }
-  }
-
-  function handleLookup(event: React.FormEvent<HTMLFormElement>) {
+  async function handleLookup(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!activePatientId) {
@@ -101,37 +89,40 @@ export function DeliveryTracker({
 
     const trimmed = referenceInput.trim().toLowerCase();
     if (!trimmed) {
-      setAccessMessage(
-        "Please enter a delivery reference code (e.g., DEL-2026-8412).",
-      );
+      setAccessMessage("Please enter a delivery reference code.");
       return;
     }
 
-    const found = deliveries.find(
-      (d) =>
-        d.referenceCode.toLowerCase() === trimmed ||
-        d.id.toLowerCase() === trimmed,
-    );
-
-    if (!found) {
-      setAccessMessage(
-        `No delivery request found for "${referenceInput.trim()}".`,
+    try {
+      const response = await fetch(
+        `/api/delivery-requests/${encodeURIComponent(trimmed)}`,
+        { cache: "no-store" },
       );
-      return;
-    }
+      const result: { delivery?: DeliveryRequest; error?: string } =
+        await response.json();
+      const delivery = result.delivery;
 
-    if (found.patientId !== activePatientId) {
-      setAccessMessage(
-        `Access denied: Reference ${found.referenceCode} belongs to another patient account.`,
+      if (!response.ok || !delivery) {
+        setAccessMessage(
+          result.error ?? "Unable to find that delivery request.",
+        );
+        return;
+      }
+
+      setDeliveries((current) =>
+        current.some((currentDelivery) => currentDelivery.id === delivery.id)
+          ? current
+          : [delivery, ...current],
       );
-      return;
+      setSelectedDeliveryId(delivery.id);
+      setAccessMessage(null);
+    } catch (error) {
+      console.error("Failed to look up delivery request", error);
+      setAccessMessage("Unable to look up the delivery request. Try again.");
     }
-
-    setAccessMessage(null);
-    setSelectedDeliveryId(found.id);
   }
 
-  function handleCreateDelivery(event: React.FormEvent<HTMLFormElement>) {
+  async function handleCreateDelivery(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
     setFormSuccess(null);
@@ -154,79 +145,47 @@ export function DeliveryTracker({
       return;
     }
 
-    const randomCode = Math.floor(1000 + Math.random() * 9000);
-    const newId = `delivery-${Date.now()}`;
-    const newRef = `DEL-2026-${randomCode}`;
-    const nowLabel = "Just now · Pending Pharmacy Confirmation";
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/api/delivery-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          hospitalId: med.hospitalId,
+          deliveryAddress: `${streetAddress.trim()}, ${cityStateZip.trim()}`,
+          contactPhone: contactPhone.trim(),
+          notes: deliveryNotes.trim() || null,
+          items: [{ medicineId: med.id, quantity }],
+        }),
+      });
+      const result: { delivery?: DeliveryRequest; error?: string } =
+        await response.json();
 
-    const newRequest: DeliveryRequest = {
-      id: newId,
-      referenceCode: newRef,
-      patientId: activePatientId,
-      hospitalId: med.hospitalId,
-      items: [
-        {
-          medicineId: med.id,
-          medicineName: med.name,
-          strength: med.strength,
-          quantity: Math.max(1, quantity),
-        },
-      ],
-      deliveryAddress: `${streetAddress.trim()}, ${cityStateZip.trim()}`,
-      contactPhone: contactPhone.trim(),
-      notes: deliveryNotes.trim() ? deliveryNotes.trim() : null,
-      status: "awaiting_confirmation",
-      estimatedDelivery: "Pending pharmacy review",
-      createdAt: new Date().toISOString(),
-      timeline: [
-        {
-          status: "awaiting_confirmation",
-          label: "Request Submitted (Awaiting Confirmation)",
-          timestamp: nowLabel,
-          completed: true,
-        },
-        {
-          status: "confirmed",
-          label: "Prescription & Order Confirmed",
-          timestamp: null,
-          completed: false,
-        },
-        {
-          status: "preparing",
-          label: "Packed at Hospital Pharmacy",
-          timestamp: null,
-          completed: false,
-        },
-        {
-          status: "out_for_delivery",
-          label: "Out for Home Delivery",
-          timestamp: null,
-          completed: false,
-        },
-        {
-          status: "delivered",
-          label: "Delivered to Patient",
-          timestamp: null,
-          completed: false,
-        },
-      ],
-    };
+      if (!response.ok || !result.delivery) {
+        setFormError(result.error ?? "Unable to submit the delivery request.");
+        return;
+      }
 
-    setDeliveries((prev) => [newRequest, ...prev]);
-    setSelectedDeliveryId(newId);
-    setReferenceInput(newRef);
-    setStreetAddress("");
-    setCityStateZip("");
-    setContactPhone("");
-    setDeliveryNotes("");
-    setQuantity(1);
-    setShowRequestForm(false);
-    setFormSuccess(
-      `Delivery request ${newRef} submitted! You can track its live status below.`,
-    );
+      const newRequest = result.delivery;
+      setDeliveries((current) => [newRequest, ...current]);
+      setSelectedDeliveryId(newRequest.id);
+      setReferenceInput(newRequest.referenceCode);
+      setStreetAddress("");
+      setCityStateZip("");
+      setContactPhone("");
+      setDeliveryNotes("");
+      setQuantity(1);
+      setShowRequestForm(false);
+      setFormSuccess(
+        `Delivery request ${newRequest.referenceCode} submitted! You can track its status below.`,
+      );
+    } catch (error) {
+      console.error("Failed to submit delivery request", error);
+      setFormError("Unable to submit the delivery request. Try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
-
-  const demoPatients = patients.slice(0, 2);
 
   return (
     <>
@@ -257,29 +216,15 @@ export function DeliveryTracker({
           </div>
         </header>
 
-        {/* Session / Ownership Preview Switcher */}
-        <section aria-label="Active patient session" className="session-bar">
+        <section aria-label="Delivery account" className="session-bar">
           <div>
-            <span className="session-bar__label">Active Patient Session:</span>
+            <span className="session-bar__label">Delivery Account</span>
             <p className="session-bar__hint">
-              Switch accounts to verify signed-in ownership and unauthenticated
-              access denial.
+              {activePatientId
+                ? "Requests are linked to your patient record."
+                : "Sign in with a patient account to manage delivery requests."}
             </p>
           </div>
-
-          <select
-            aria-label="Select patient session"
-            value={activePatientId}
-            onChange={(e) => handlePatientChange(e.target.value)}
-            className="tracking-select"
-          >
-            {demoPatients.map((p) => (
-              <option key={p.id} value={p.id}>
-                Signed in: {p.firstName} {p.lastName} ({p.id})
-              </option>
-            ))}
-            <option value="">Signed Out (Unauthenticated Visitor)</option>
-          </select>
         </section>
 
         {formSuccess && (
@@ -301,13 +246,6 @@ export function DeliveryTracker({
               <ButtonLink href="/login" variant="primary">
                 Go to Patient Login
               </ButtonLink>
-              <button
-                type="button"
-                onClick={() => handlePatientChange("patient-001")}
-                className="tracking-secondary-btn"
-              >
-                Preview as Elena Marin
-              </button>
             </div>
           </section>
         ) : (
@@ -430,8 +368,12 @@ export function DeliveryTracker({
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="tracking-submit-btn">
-                    Submit Delivery Request
+                  <button
+                    type="submit"
+                    className="tracking-submit-btn"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? "Submitting…" : "Submit Delivery Request"}
                   </button>
                 </div>
               </form>
@@ -447,7 +389,7 @@ export function DeliveryTracker({
                 type="text"
                 value={referenceInput}
                 onChange={(e) => setReferenceInput(e.target.value)}
-                placeholder="Look up reference code (try DEL-2026-8412 or DEL-2026-8390)..."
+                placeholder="Enter your delivery reference code"
                 className="tracking-input"
               />
               <button type="submit" className="tracking-submit-btn">

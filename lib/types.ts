@@ -113,10 +113,9 @@ export interface DoctorAvailability {
   from: string;
   to: string;
   slots: AvailabilitySlot[];
-  source?: "mock" | "database";
 }
 
-export type BookingRequestStatus = "unresolved";
+export type BookingRequestStatus = "unresolved" | "confirmed" | "cancelled";
 
 export type BookingRequester =
   | {

@@ -90,3 +90,35 @@ model Account {
   @@index([userId], map: "accounts_user_id_idx")
   @@map("accounts")
 }
+
+model DeliveryRequest {
+  id                String         @id @default(uuid())
+  referenceCode     String         @unique @map("reference_code")
+  patientId         String         @map("patient_id")
+  hospitalId        String         @map("hospital_id")
+  deliveryAddress   String         @map("delivery_address")
+  contactPhone      String         @map("contact_phone")
+  notes             String?
+  status            String         @default("awaiting_confirmation")
+  estimatedDelivery String         @default("Pending pharmacy review") @map("estimated_delivery")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  items             DeliveryItem[]
+
+  @@index([patientId])
+  @@map("delivery_requests")
+}
+
+model DeliveryItem {
+  id                String          @id @default(uuid())
+  deliveryRequestId String          @map("delivery_request_id")
+  deliveryRequest   DeliveryRequest @relation(fields: [deliveryRequestId], references: [id], onDelete: Cascade)
+  medicineId        String          @map("medicine_id")
+  medicineName      String          @map("medicine_name")
+  strength          String
+  quantity          Int
+  unitPrice         Float           @default(0) @map("unit_price")
+
+  @@index([deliveryRequestId])
+  @@map("delivery_items")
+}

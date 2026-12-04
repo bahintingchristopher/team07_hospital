@@ -1,74 +1,116 @@
-
-
-
-
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
-
 # Team 07 Hospital
 
-A patient-facing hospital-network portal. Patients can explore hospitals,
-find healthcare professionals by specialty, and access appointment services.
-Medicine delivery remains a future-service foundation and is not yet available.
+A patient-facing web portal for a hospital network. Patients can find healthcare professionals by specialty, book appointments, and request medicine delivery. Doctors and administrators have role-based access, including an administrator review workflow for doctor registrations.
+
+Live app: https://team07-hospital-tau.vercel.app
 
 ## Team Members
 
 - Christopher T. Bahinting
-- **Laura Jocelyne Grajeda**
+- Laura Jocelyne Grajeda
 - Moises Pleytez
 
-## Specialists Directory
+## Tech Stack
 
-The public specialist directory is available at `/specialists`, with profiles
-at `/specialists/[id]`. Read-only GET endpoints are available at
-`/api/specialists` and `/api/specialists/[id]`. The directory displays each
-professional's name, specialty, and associated hospital.
+- Next.js (App Router) and TypeScript
+- Auth.js v5 (password sign-in; optional Google, GitHub, and Facebook providers)
+- Neon PostgreSQL
+- Vercel deployment
+- Vitest for unit tests
 
-`Patient` and `Specialist` are separate models. Patients are people receiving
-care; specialists are healthcare professionals. Specialists reference
-hospitals through `hospitalId`. Existing appointments continue to reference
-patients through `patientId`; appointment records have not been linked to
-specialists.
+## Features
 
-Hospitals, specialists, patients, and appointments are stored in PostgreSQL.
-The checked-in seed data is fictional test data only. Specialist pages and
-the `/api/specialists` endpoints read from the database.
+### Accounts and Roles
 
-The patient pages remain coming-soon scaffolding, the patient API returns
-`501`, and the retained patient component files have no implementation.
-`lib/patients.ts` provides database query functions, but patient records are
-not exposed through the public pages or API. Account registration and
-sign-in are implemented; do not serve non-synthetic patient information from
-future public routes without appropriate access control.
+- Users can register at `/signup` and sign in at `/login`.
+- Users choose their role during registration.
+- Doctor registrations start as pending. Administrators review them at `/admin/doctor-approvals`, where they can approve, reject, or reopen an application. Decisions are recorded in `doctor_application_reviews`.
+- Appointment booking is available to signed-in patient accounts, including accounts not yet linked to a patient record. Medicine delivery requires a linked patient record.
 
-The appointment UI is currently placeholder scaffolding: `/appointments`
-provides a request-form entry and an appointment-history placeholder, while
-`/appointments/new` says the request form is coming soon. The retained demo
-API endpoints are not connected to these pages. They do not create definitive
-appointments. The `/orders` page states that medicine delivery is coming soon;
-ordering, tracking, prescription collection, geolocation, and payments are
-not implemented.
+### Specialists Directory
 
-## Patient Services and Login UI
+- `/specialists` lists healthcare professionals with their specialty and hospital.
+- `/specialists/[id]` shows a specialist's profile.
+- Patients can search by name or specialty.
 
-The Header includes a **Patient Services** link to `/patients`. That route is
-an unavailable placeholder, not a patient-record directory. The Home
-QuickAccess section also includes a Patient Services card.
+### Appointments
 
-The `/signup` and `/login` pages support password-based registration and
-sign-in through Auth.js. Optional Google, GitHub, and Facebook providers are
-enabled only when their credentials are configured. Account records use the
-`users` and `accounts` tables created by the auth migration.
+- Patients can view doctor availability and book an appointment.
+- Availability comes from the `doctors` and `time_slots` tables; bookings are stored in the `bookings` table.
+- Appointment history is scoped to the signed-in user's role.
 
-Doctor registrations start as pending. Administrators can review them at
-`/admin/doctor-approvals`, approve an application by linking it to an existing
-unassigned specialist profile, reject it, or reopen a rejected application.
-Review decisions are recorded in `doctor_application_reviews`. Rejected
-accounts cannot access patient or specialist records.
+### Medicine Delivery
 
-There is no public way to create an administrator. To bootstrap the first
-administrator, create and verify a trusted account, then run this once in the
-Neon SQL Editor, replacing the example email. Confirm that exactly one row was
-updated:
+- Signed-in patients can request medicine delivery and track their requests at `/delivery-tracking`.
+- Delivery requests and their items are saved to the database together in one transaction.
+- Patients can only view their own delivery requests.
+
+## API Notes
+
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| GET | `/api/specialists` | List specialists | Public |
+| GET | `/api/specialists/[id]` | Get one specialist | Public |
+| GET | `/api/appointments/availability` | List available slots for a specialist and date | Public |
+| GET | `/api/appointments` | List the signed-in patient's appointments | Signed-in patient |
+| POST | `/api/appointments` | Book an available appointment slot | Signed-in patient |
+| DELETE | `/api/appointments/[id]` | Cancel a future confirmed appointment | Owner patient only |
+| GET | `/api/delivery-requests` | List delivery requests | Signed-in patient |
+| POST | `/api/delivery-requests` | Create a delivery request | Signed-in patient |
+| GET | `/api/delivery-requests/[id]` | Get one delivery request by ID or reference code | Owner patient only |
+
+Appointment booking requires an `Idempotency-Key` header. The API returns `409` if the chosen slot is no longer available or the booking cannot be cancelled. A successful booking is confirmed immediately; canceled slots become available again.
+
+Delivery request responses:
+
+- `400` for invalid input
+- `401` if no patient is signed in
+- `403` if the request belongs to another patient
+- `404` if the request does not exist
+- `500` for an unexpected server or database error
+
+## Getting Started
+
+Install dependencies and run the development server:
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 in your browser.
+
+## Database Setup
+
+The app uses the Neon PostgreSQL database connected to the Vercel project. Configure `DATABASE_URL` in the Vercel project's Development, Preview, and Production environments. Never commit or share the connection string.
+
+For local development, link the repository to the Vercel project and pull its environment variables:
+
+```bash
+npx vercel link
+npx vercel env pull .env.local
+```
+
+`.env*` files are ignored by Git. Auth.js also requires `AUTH_SECRET`. Generate a random value for local development and keep it in `.env.local`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Then initialize the schema and load the fictional sample data:
+
+```bash
+npm run db:migrate
+npm run db:seed
+npm run db:prisma:seed
+npm run dev
+```
+
+The migration command is safe to rerun and records applied files in `schema_migrations`. `db:seed` loads the synthetic hospitals and specialists; `db:prisma:seed` creates doctor availability for the next 14 days. Both seed commands are safe to rerun. Run them only against a development database. All seed data is fictional. Never seed production with real patient records.
+
+### Creating the First Administrator
+
+There is no public way to create an administrator. Create and verify a trusted account, then run this once in the Neon SQL Editor, replacing the example email. Confirm that exactly one row was updated:
 
 ```sql
 UPDATE users
@@ -81,109 +123,23 @@ WHERE lower(email) = lower('admin@example.com')
 
 Only an authorized database administrator should run this query.
 
-## Appointment UI Placeholders and Retained Demo API
-
-The appointment pages are intentionally placeholders. `/appointments`
-provides a link to the request-form placeholder and displays an appointment
-history placeholder. `/appointments/new` displays “Appointment request form
-coming soon,” explains that submission is unavailable through the page, and
-links back to `/appointments`. The pages do not render form fields, read a
-mock identity, fetch availability, submit requests, or display personal
-appointment history.
-
-The backend demo endpoints and services are retained but are not connected to
-this placeholder UI:
-
-- `POST /api/appointments` validates and records a demo `BookingRequest`.
-- `GET /api/appointments/availability` returns demo availability slots and
-  checks unresolved requests stored in PostgreSQL.
-- `GET /api/appointments` does not expose appointment records; it returns
-  HTTP `501`.
-
-The POST path still uses the shared request schema, server-side mock identity,
-hospital/specialist/slot validation, current-time checking, availability
-rechecking, and idempotency handling. It derives requester ownership from the
-server identity rather than client input. Unresolved `BookingRequest` records
-are stored persistently in PostgreSQL with unique slot and idempotency
-constraints. This remains a demo intake flow; no real appointment is reserved
-and no notification is sent.
-
-The server-only `BOOKING_DEMO_IDENTITY` setting accepts `guest`, `signed-in`,
-or `signed-in-incomplete` for direct development/testing of the retained API.
-It defaults to `signed-in`. There is no public impersonation control, real
-session, or account-to-patient matching by email. The authentication teammate
-replaces `bookingIdentityProvider` in `lib/booking/services.ts` with a trusted
-session provider. Guest contact verification, atomic appointment reservation,
-and server-side abuse controls remain future production work. A verified
-request must be explicitly resolved to the correct patient before becoming an
-`Appointment`; no patient is selected by matching email.
-
-## Getting Started
-
-First, run the development server:
+## Testing
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npx vitest run
+npm run lint
+npx tsc --noEmit
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Unit tests use mocked database queries and do not connect to a real database.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deployment
 
-## Database Setup
+The app deploys to Vercel from the `master` branch. Set `DATABASE_URL` and `AUTH_SECRET` in the Vercel project settings, and apply migrations to the production database before serving the app.
 
-The application uses the Neon PostgreSQL database connected to the Vercel
-project. Configure `DATABASE_URL` in the Vercel project's Development,
-Preview, and Production environments. Use Neon’s pooled connection string for
-the application. Never commit or share the connection string.
+## Known Issues and Opportunities
 
-For local development, link the repository to the Vercel project if needed,
-then pull its environment variables:
-
-```bash
-npx vercel link
-npx vercel env pull .env.local
-```
-
-`.env*` files are ignored by Git. After setting `DATABASE_URL`, initialize the
-schema and load fictional sample records. Auth.js also requires `AUTH_SECRET`;
-generate a random value for local development and keep it in `.env.local` (do
-not commit or share it):
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-npm run db:migrate
-npm run db:seed
-npm run dev
-```
-
-The migration command is safe to rerun and records applied migration files in
-`schema_migrations`. The seed command is also safe to rerun: existing rows
-with the same IDs are left unchanged. Only the fictional example hospitals,
-specialists, patients, and appointments are seeded. Apply migrations in each
-deployed environment before serving the app; this includes the doctor approval
-workflow migration. Do not seed production with non-test or real patient
-records.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Online payment for medicine orders is not implemented.
+- Automated tests use mocks; database queries have not been covered by integration tests against a real database.
+- Appointment and delivery notifications (email or SMS) are not implemented.
+- If stock runs out while a delivery request is being saved, the API returns a generic `500` error instead of a specific stock message.

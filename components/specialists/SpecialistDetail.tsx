@@ -40,6 +40,13 @@ export default function SpecialistDetail({
           </div>
         </dl>
 
+        <Link
+          className="mt-6 inline-flex min-h-11 items-center justify-center rounded-(--radius-control) bg-(--color-primary) px-4 py-2 font-semibold text-white no-underline transition-colors hover:bg-(--color-primary-hover) focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary) motion-reduce:transition-none"
+          href={`/appointments/new?specialistId=${encodeURIComponent(specialist.id)}`}
+        >
+          Book an appointment
+        </Link>
+
         <Link className="specialist-detail__back-link" href="/specialists">
           Back to specialists
         </Link>

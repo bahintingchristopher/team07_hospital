@@ -7,6 +7,16 @@ interface SpecialistCardProps {
   specialist: Specialist;
 }
 
+function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => (Array.from(part)[0] ?? "").toUpperCase())
+    .join("");
+}
+
 export default function SpecialistCard({
   hospital,
   specialist,
@@ -19,7 +29,13 @@ export default function SpecialistCard({
           href={`/specialists/${encodeURIComponent(specialist.id)}`}
           aria-label={`View profile for ${specialist.name}`}
         >
-          <span className="specialist-card__eyebrow">Healthcare professional</span>
+          <span
+            aria-hidden="true"
+            className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-(--color-primary-soft) text-lg font-bold text-(--color-primary)"
+          >
+            {getInitials(specialist.name)}
+          </span>
+          <span className="specialist-card__eyebrow">Doctor</span>
           <h2 className="specialist-card__name">{specialist.name}</h2>
           <p className="specialist-card__specialty">{specialist.specialty}</p>
 

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 // app/account/page.tsx
 
 import { redirect } from "next/navigation";
@@ -5,10 +6,18 @@ import { Suspense } from "react";
 
 import AccountPanel from "../../components/auth/AccountPanel";
 import { ButtonStyles } from "../../components/ui/Button";
+import { AccountSkeleton } from "../../components/ui/Skeletons";
 import { getOAuthProviderOptions } from "../../lib/auth/auth";
 import { getCurrentUser } from "../../lib/auth/current-user";
 import { getAuthErrorMessage } from "../../lib/auth/error-messages";
 import { getLinkedProviders } from "../../lib/auth/users";
+
+export const metadata: Metadata = {
+  title: "My Account",
+  description:
+    "Manage your Team 07 Hospital profile, linked sign-in providers, and patient account settings.",
+  robots: { index: false, follow: false },
+};
 
 interface AccountPageProps {
   searchParams: Promise<{
@@ -50,7 +59,7 @@ export default function AccountPage({ searchParams }: AccountPageProps) {
   return (
     <>
       <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:py-16">
-        <Suspense fallback={<p role="status">Loading your account…</p>}>
+        <Suspense fallback={<AccountSkeleton />}>
           <AccountContent searchParams={searchParams} />
         </Suspense>
       </div>

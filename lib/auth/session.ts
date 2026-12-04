@@ -1,25 +1,57 @@
 import "server-only";
 
-import { bookingIdentityProvider } from "../booking/services";
+import { getCurrentUser } from "./current-user";
 
 export interface PatientSession {
   subjectId: string;
-  patientId: string | null;
+  patientId: string;
   name: string | null;
   email: string | null;
 }
 
-export async function getSignedInPatientSession(): Promise<PatientSession | null> {
-  const identity = await bookingIdentityProvider.getCurrentIdentity();
+export interface PatientBookingSession {
+  subjectId: string;
+  name: string | null;
+  email: string | null;
+}
 
-  if (!identity) {
+export type PatientBookingAccess =
+  | { kind: "signed-out" }
+  | { kind: "not-patient" }
+  | { kind: "patient"; session: PatientBookingSession };
+
+export async function getPatientBookingAccess(): Promise<PatientBookingAccess> {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    return { kind: "signed-out" };
+  }
+
+  if (user.role !== "patient") {
+    return { kind: "not-patient" };
+  }
+
+  return {
+    kind: "patient",
+    session: {
+      subjectId: user.id,
+      name: user.name,
+      email: user.email,
+    },
+  };
+}
+
+export async function getSignedInPatientSession(): Promise<PatientSession | null> {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== "patient" || !user.patientId) {
     return null;
   }
 
   return {
-    subjectId: identity.subjectId,
-    patientId: identity.patientId,
-    name: identity.profile.name,
-    email: identity.profile.email,
+    subjectId: user.id,
+    patientId: user.patientId,
+    name: user.name,
+    email: user.email,
   };
 }

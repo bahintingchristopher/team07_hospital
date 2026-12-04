@@ -15,6 +15,7 @@ import { getSpecialistById } from "../specialists";
 import type {
   BookingIdentity,
   BookingRequest,
+  BookingRequestStatus,
   BookingSlot,
   Hospital,
 } from "../types";
@@ -37,67 +38,10 @@ export interface BookingIdentityProvider {
   getCurrentIdentity(): Promise<BookingIdentity | null>;
 }
 
-/**
- * MOCK: NOT A REAL LOGIN.
- * Fake identities ("Alex Morgan", "Jordan Demo") for testing bookings without a database.
- * Used only when BOOKING_DEMO_IDENTITY is set in .env.local, and never in production.
- * TODO: delete this class when every teammate can sign in with a real account.
- */
-export class MockBookingIdentityProvider
-  implements BookingIdentityProvider
-{
-  async getCurrentIdentity(): Promise<BookingIdentity | null> {
-    const mode = process.env.BOOKING_DEMO_IDENTITY ?? "signed-in";
-
-    if (mode === "guest") {
-      return null;
-    }
-
-    if (mode === "signed-in") {
-      return {
-        subjectId: "demo-account-001",
-        patientId: null,
-        profile: {
-          name: "Alex Morgan",
-          email: "alex.morgan@example.com",
-          phone: "+1-202-555-0199",
-        },
-      };
-    }
-
-    if (mode === "signed-in-incomplete") {
-      return {
-        subjectId: "demo-account-incomplete-001",
-        patientId: null,
-        profile: {
-          name: "Jordan Demo",
-          email: null,
-          phone: null,
-        },
-      };
-    }
-
-    throw new Error(
-      "BOOKING_DEMO_IDENTITY must be guest, signed-in, or signed-in-incomplete.",
-    );
-  }
-}
-
-// MOCK switch: true only when BOOKING_DEMO_IDENTITY is set and the app is not in production.
-const useMockIdentity =
-  process.env.NODE_ENV !== "production" &&
-  Boolean(process.env.BOOKING_DEMO_IDENTITY);
-
-if (useMockIdentity) {
-  console.warn(
-    "[MOCK] BOOKING_DEMO_IDENTITY is set: bookings use a fake identity, not the real login.",
-  );
-}
-
 /** The real signed-in user (any role) by default. Visitors get null. */
-export const bookingIdentityProvider: BookingIdentityProvider = useMockIdentity
-  ? new MockBookingIdentityProvider()
-  : { getCurrentIdentity: () => getSessionBookingIdentity() };
+export const bookingIdentityProvider: BookingIdentityProvider = {
+  getCurrentIdentity: () => getSessionBookingIdentity(),
+};
 
 export interface SlotSelection {
   hospitalId: string;
@@ -109,7 +53,11 @@ export type BookingRequestDraft = Omit<BookingRequest, "id">;
 
 export type RepositoryCreateResult =
   | { kind: "created"; requestId: string }
-  | { kind: "replayed"; requestId: string }
+  | {
+      kind: "replayed";
+      requestId: string;
+      status: BookingRequestStatus;
+    }
   | { kind: "slot-conflict" }
   | { kind: "idempotency-conflict" };
 
@@ -125,6 +73,11 @@ export interface BookingRequestRepository {
     idempotencyKey: string,
     fingerprint: string,
   ): Promise<RepositoryCreateResult>;
+  cancelConfirmedAppointment(
+    requestId: string,
+    requesterSubjectId: string,
+    now: Date,
+  ): Promise<"cancelled" | "not-found" | "not-cancellable">;
 }
 
 function requesterScope(requester: BookingRequest["requester"]): string {
@@ -138,7 +91,7 @@ export class PostgresBookingRequestRepository
 {
   async hasSlotRequest(slotId: string): Promise<boolean> {
     const rows = await getDb().query<{ exists: boolean }>(
-      "SELECT EXISTS (SELECT 1 FROM booking_requests WHERE slot_id = $1 AND status = 'unresolved') AS exists",
+      "SELECT EXISTS (SELECT 1 FROM booking_requests WHERE slot_id = $1 AND status IN ('unresolved', 'confirmed')) AS exists",
       [slotId],
     );
     return rows[0]?.exists ?? false;
@@ -152,8 +105,9 @@ export class PostgresBookingRequestRepository
     const rows = await getDb().query<{
       fingerprint: string;
       request_id: string;
+      status: BookingRequestStatus;
     }>(
-      `SELECT fingerprint, id AS request_id
+      `SELECT fingerprint, id AS request_id, status
        FROM booking_requests
        WHERE requester_scope = $1 AND idempotency_key = $2
        LIMIT 1`,
@@ -166,7 +120,11 @@ export class PostgresBookingRequestRepository
     }
 
     return previous.fingerprint === fingerprint
-      ? { kind: "replayed", requestId: previous.request_id }
+      ? {
+          kind: "replayed",
+          requestId: previous.request_id,
+          status: previous.status,
+        }
       : { kind: "idempotency-conflict" };
   }
 
@@ -246,6 +204,40 @@ export class PostgresBookingRequestRepository
       ? { kind: "slot-conflict" }
       : { kind: "idempotency-conflict" };
   }
+
+  async cancelConfirmedAppointment(
+    requestId: string,
+    requesterSubjectId: string,
+    now: Date,
+  ): Promise<"cancelled" | "not-found" | "not-cancellable"> {
+    const updated = await getDb().query<{ id: string }>(
+      `UPDATE booking_requests
+       SET status = 'cancelled'
+       WHERE id = $1
+         AND requester_kind = 'authenticated'
+         AND requester_subject_id = $2
+         AND status = 'confirmed'
+         AND starts_at > $3::timestamptz
+       RETURNING id`,
+      [requestId, requesterSubjectId, now.toISOString()],
+    );
+
+    if (updated[0]) {
+      return "cancelled";
+    }
+
+    const owned = await getDb().query<{ id: string }>(
+      `SELECT id
+       FROM booking_requests
+       WHERE id = $1
+         AND requester_kind = 'authenticated'
+         AND requester_subject_id = $2
+       LIMIT 1`,
+      [requestId, requesterSubjectId],
+    );
+
+    return owned[0] ? "not-cancellable" : "not-found";
+  }
 }
 
 export interface BookingAvailabilityService {
@@ -253,8 +245,6 @@ export interface BookingAvailabilityService {
   listSlots(selection: SlotSelection): Promise<BookingSlot[]>;
   isSlotAvailable(slot: BookingSlot, now: Date): Promise<boolean>;
 }
-
-const mockSlotStartTimes = ["09:00", "10:30", "13:30", "15:00"] as const;
 
 export class DatabaseBookingAvailabilityService
   implements BookingAvailabilityService
@@ -287,26 +277,59 @@ export class DatabaseBookingAvailabilityService
       return [];
     }
 
-    return mockSlotStartTimes.map((startTime) => ({
-      id: [
-        "demo-slot",
-        selection.hospitalId,
-        selection.specialistId,
-        selection.date,
-        startTime.replace(":", ""),
-      ].join(":"),
-      hospitalId: selection.hospitalId,
-      specialistId: selection.specialistId,
-      date: selection.date,
-      startTime,
-      timeZone,
-      startsAt: `${selection.date}T${startTime}:00.000Z`,
-    }));
+    const start = new Date(`${selection.date}T00:00:00.000Z`);
+    const end = new Date(`${nextIsoDate(selection.date)}T00:00:00.000Z`);
+    const rows = await getDb().query<{
+      id: string;
+      starts_at: string;
+    }>(
+      `SELECT id, "startsAt"::text AS starts_at
+       FROM time_slots
+       WHERE "doctorId" = $1
+         AND "startsAt" >= $2::timestamptz
+         AND "startsAt" < $3::timestamptz
+       ORDER BY "startsAt" ASC`,
+      [specialist.id, start.toISOString(), end.toISOString()],
+    );
+
+    return rows.map((row) => {
+      const startsAt = new Date(row.starts_at).toISOString();
+
+      return {
+        id: row.id,
+        hospitalId: hospital.id,
+        specialistId: specialist.id,
+        date: startsAt.slice(0, 10),
+        startTime: startsAt.slice(11, 16),
+        timeZone,
+        startsAt,
+      };
+    });
   }
 
   async isSlotAvailable(slot: BookingSlot, now: Date): Promise<boolean> {
+    if (Date.parse(slot.startsAt) <= now.getTime()) {
+      return false;
+    }
+
+    const rows = await getDb().query<{
+      status: string;
+      booking_status: string | null;
+    }>(
+      `SELECT time_slot.status::text AS status,
+              booking.status::text AS booking_status
+       FROM time_slots AS time_slot
+       LEFT JOIN bookings AS booking
+         ON booking."timeSlotId" = time_slot.id
+       WHERE time_slot.id = $1
+       LIMIT 1`,
+      [slot.id],
+    );
+    const timeSlot = rows[0];
+
     return (
-      Date.parse(slot.startsAt) > now.getTime() &&
+      timeSlot?.status === "AVAILABLE" &&
+      timeSlot.booking_status !== "CONFIRMED" &&
       !(await this.repository.hasSlotRequest(slot.id))
     );
   }
@@ -343,12 +366,14 @@ export type BookingSubmissionResult =
       ok: true;
       requestId: string;
       replayed: boolean;
+      status: "confirmed" | "unresolved";
       message: string;
     }
   | {
       ok: false;
-      status: 400 | 409;
+      status: 400 | 401 | 409;
       errors: BookingValidationErrors;
+      alternatives?: BookingSlot[];
     };
 
 function fieldError(
@@ -410,6 +435,57 @@ export async function getAvailableBookingSlots(
   return { hospital, timeZone, slots };
 }
 
+const MAX_ALTERNATIVE_SLOTS = 3;
+const ALTERNATIVE_SEARCH_DAYS = 7;
+const SLOT_TAKEN_MESSAGE = "That time is no longer available. Choose another time.";
+const APPOINTMENT_CONFIRMED_MESSAGE = "Your appointment is confirmed.";
+const APPOINTMENT_REQUEST_MESSAGE =
+  "Your appointment request is awaiting review.";
+const CANCELLED_REPLAY_MESSAGE =
+  "This booking was cancelled earlier. Choose a new time to book again.";
+
+function nextIsoDate(date: string): string {
+  const value = new Date(`${date}T00:00:00.000Z`);
+  value.setUTCDate(value.getUTCDate() + 1);
+
+  return value.toISOString().slice(0, 10);
+}
+
+/** Issue #4: the next free times with the same specialist, offered when the chosen time is taken. */
+async function findAlternativeSlots(
+  selection: SlotSelection,
+  services: Pick<BookingServices, "availabilityService" | "clock">,
+): Promise<BookingSlot[]> {
+  const alternatives: BookingSlot[] = [];
+  let date = selection.date;
+
+  for (
+    let day = 0;
+    day < ALTERNATIVE_SEARCH_DAYS && alternatives.length < MAX_ALTERNATIVE_SLOTS;
+    day += 1
+  ) {
+    const result = await getAvailableBookingSlots({ ...selection, date }, services);
+    alternatives.push(...(result?.slots ?? []));
+    date = nextIsoDate(date);
+  }
+
+  return alternatives.slice(0, MAX_ALTERNATIVE_SLOTS);
+}
+
+/** Issue #4: rejects a taken or past time (409) and offers other free times. */
+async function slotUnavailable(
+  message: string,
+  selection: SlotSelection,
+  services: Pick<BookingServices, "availabilityService" | "clock">,
+): Promise<BookingSubmissionResult> {
+  return {
+    ok: false,
+    status: 409,
+    errors: { fields: { slotId: message } },
+    alternatives: await findAlternativeSlots(selection, services),
+  };
+}
+
 const idempotencyKeyPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -418,6 +494,17 @@ export async function submitBookingRequest(
   idempotencyKey: string | null,
   services: BookingServices = defaultBookingServices,
 ): Promise<BookingSubmissionResult> {
+  // Issue #4: visitors must sign in before they can book.
+  const identity = await services.identityProvider.getCurrentIdentity();
+
+  if (!identity) {
+    return {
+      ok: false,
+      status: 401,
+      errors: { fields: {}, formError: "Sign in to book an appointment." },
+    };
+  }
+
   const parsed = parseBookingInput(payload);
 
   if (!parsed.success) {
@@ -428,7 +515,6 @@ export async function submitBookingRequest(
     return formError("A valid idempotency key is required.");
   }
 
-  const identity = await services.identityProvider.getCurrentIdentity();
   const input = parsed.data;
   const [hospital, specialist] = await Promise.all([
     getHospitalById(input.hospitalId),
@@ -451,7 +537,7 @@ export async function submitBookingRequest(
   }
 
   let patientId: string | null = null;
-  if (identity?.patientId) {
+  if (identity.patientId) {
     const patient = await getPatientById(identity.patientId);
     if (!patient) {
       throw new Error(
@@ -469,11 +555,12 @@ export async function submitBookingRequest(
     patientId = patient.id;
   }
 
-  const slots = await services.availabilityService.listSlots({
+  const selection: SlotSelection = {
     hospitalId: hospital.id,
     specialistId: specialist.id,
     date: input.date,
-  });
+  };
+  const slots = await services.availabilityService.listSlots(selection);
   const slot = slots.find((candidate) => candidate.id === input.slotId);
 
   if (!slot) {
@@ -483,13 +570,11 @@ export async function submitBookingRequest(
     );
   }
 
-  const requester = identity
-    ? {
-        kind: "authenticated" as const,
-        subjectId: identity.subjectId,
-        patientId,
-      }
-    : { kind: "guest" as const };
+  const requester = {
+    kind: "authenticated" as const,
+    subjectId: identity.subjectId,
+    patientId,
+  };
 
   const fingerprint = JSON.stringify({
     requester,
@@ -510,11 +595,19 @@ export async function submitBookingRequest(
     fingerprint,
   );
   if (previous?.kind === "replayed") {
+    if (previous.status === "cancelled") {
+      return formError(CANCELLED_REPLAY_MESSAGE, 409);
+    }
+
     return {
       ok: true,
       requestId: previous.requestId,
       replayed: true,
-      message: "Demo request created. No real appointment has been reserved.",
+      status: previous.status,
+      message:
+        previous.status === "confirmed"
+          ? APPOINTMENT_CONFIRMED_MESSAGE
+          : APPOINTMENT_REQUEST_MESSAGE,
     };
   }
   if (previous?.kind === "idempotency-conflict") {
@@ -526,19 +619,15 @@ export async function submitBookingRequest(
 
   const now = services.clock.now();
   if (Date.parse(slot.startsAt) <= now.getTime()) {
-    return fieldError(
-      "slotId",
-      "That time has passed. Choose another available slot.",
-      409,
+    return slotUnavailable(
+      "That time has passed. Choose another available time.",
+      selection,
+      services,
     );
   }
 
   if (!(await services.availabilityService.isSlotAvailable(slot, now))) {
-    return fieldError(
-      "slotId",
-      "That demo slot is no longer available. Choose another slot.",
-      409,
-    );
+    return slotUnavailable(SLOT_TAKEN_MESSAGE, selection, services);
   }
 
   const request: BookingRequestDraft = {
@@ -553,7 +642,7 @@ export async function submitBookingRequest(
     },
     reason: input.reason || null,
     submittedAt: now.toISOString(),
-    status: "unresolved",
+    status: "confirmed",
   };
   const result = await services.repository.create(
     request,
@@ -562,11 +651,7 @@ export async function submitBookingRequest(
   );
 
   if (result.kind === "slot-conflict") {
-    return fieldError(
-      "slotId",
-      "That demo slot is no longer available. Choose another slot.",
-      409,
-    );
+    return slotUnavailable(SLOT_TAKEN_MESSAGE, selection, services);
   }
 
   if (result.kind === "idempotency-conflict") {
@@ -575,11 +660,61 @@ export async function submitBookingRequest(
       409,
     );
   }
+  if (result.kind === "replayed" && result.status === "cancelled") {
+    return formError(CANCELLED_REPLAY_MESSAGE, 409);
+  }
 
   return {
     ok: true,
     requestId: result.requestId,
     replayed: result.kind === "replayed",
-    message: "Demo request created. No real appointment has been reserved.",
+    status:
+      result.kind === "replayed" && result.status === "unresolved"
+        ? "unresolved"
+        : "confirmed",
+    message:
+      result.kind === "replayed" && result.status === "unresolved"
+        ? APPOINTMENT_REQUEST_MESSAGE
+        : APPOINTMENT_CONFIRMED_MESSAGE,
+  };
+}
+
+export type AppointmentCancellationResult =
+  | { ok: true }
+  | {
+      ok: false;
+      status: 404 | 409;
+      message: string;
+    };
+
+export async function cancelPatientAppointment(
+  requestId: string,
+  requesterSubjectId: string,
+  repository: Pick<BookingRequestRepository, "cancelConfirmedAppointment"> =
+    bookingRequestRepository,
+  clock: BookingClock = systemBookingClock,
+): Promise<AppointmentCancellationResult> {
+  const result = await repository.cancelConfirmedAppointment(
+    requestId,
+    requesterSubjectId,
+    clock.now(),
+  );
+
+  if (result === "cancelled") {
+    return { ok: true };
+  }
+
+  if (result === "not-found") {
+    return {
+      ok: false,
+      status: 404,
+      message: "Appointment not found.",
+    };
+  }
+
+  return {
+    ok: false,
+    status: 409,
+    message: "Only future confirmed appointments can be cancelled.",
   };
 }

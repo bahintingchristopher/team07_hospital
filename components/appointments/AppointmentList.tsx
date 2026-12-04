@@ -1,39 +1,36 @@
-export default function AppointmentList() {
+import type { AppointmentHistoryItem } from "../../lib/booking/history";
+import AppointmentCard from "./AppointmentCard";
+
+interface AppointmentListProps {
+  appointments: AppointmentHistoryItem[];
+}
+
+export default function AppointmentList({
+  appointments,
+}: AppointmentListProps) {
   return (
-    <section
-      className="appointment-list-placeholder"
-      aria-labelledby="appointment-history-title"
-    >
-      <h2 id="appointment-history-title">Appointment history coming soon.</h2>
-      <p>Viewing personal appointments is not implemented.</p>
-
-      <style>{`
-        .appointment-list-placeholder {
-          margin-top: 1.25rem;
-          padding: clamp(1.25rem, 5vw, 2rem);
-          background: var(--color-surface);
-          border: 1px solid var(--color-border);
-          border-radius: var(--radius-section);
-          box-shadow: var(--shadow-section);
-        }
-
-        .appointment-list-placeholder h2,
-        .appointment-list-placeholder p {
-          margin: 0;
-        }
-
-        .appointment-list-placeholder p {
-          margin-top: 0.75rem;
-          color: var(--color-muted);
-          line-height: 1.7;
-        }
-      `}</style>
+    <section className="mt-5" aria-labelledby="appointment-history-title">
+      <h2
+        id="appointment-history-title"
+        className="mb-4 text-2xl font-bold text-(--color-text)"
+      >
+        Appointment history
+      </h2>
+      {appointments.length === 0 ? (
+        <div className="rounded-(--radius-section) border border-(--color-border) bg-(--color-surface) p-5 shadow-(--shadow-section)">
+          <p className="m-0 text-(--color-muted)">
+              You do not have any appointments yet.
+          </p>
+        </div>
+      ) : (
+        <ul className="m-0 grid list-none gap-4 p-0">
+          {appointments.map((appointment) => (
+            <li key={appointment.requestId}>
+              <AppointmentCard appointment={appointment} />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
-
-/*
- * TODO: Receive only appointments authorized for the current user, enforced server-side.
- * Render them using AppointmentCard and handle loading, empty, error, and ready states.
- * Never display the entire patient/appointment fixture collection publicly.
- */

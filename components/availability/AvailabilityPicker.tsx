@@ -8,6 +8,7 @@ import type {
   AvailabilitySlotStatus,
   DoctorAvailability,
 } from "../../lib/types";
+import { AvailabilitySlotsSkeleton } from "../ui/Skeletons";
 
 type AvailabilityState =
   | { kind: "loading" }
@@ -217,25 +218,9 @@ export default function AvailabilityPicker({
           </p>
         </div>
 
-        {state.kind === "ready" && state.data.source === "mock" ? (
-          <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
-            Demo data
-          </span>
-        ) : null}
       </div>
 
-      {state.kind === "loading" ? (
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" role="status">
-          <span className="sr-only">Loading appointment times…</span>
-          {Array.from({ length: 8 }, (_, index) => (
-            <span
-              aria-hidden="true"
-              className="h-16 animate-pulse rounded-xl bg-slate-100"
-              key={index}
-            />
-          ))}
-        </div>
-      ) : null}
+      {state.kind === "loading" ? <AvailabilitySlotsSkeleton /> : null}
 
       {state.kind === "signin" ? (
         <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

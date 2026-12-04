@@ -109,11 +109,6 @@ team07_hospital/
 │   │   ├── Footer.tsx [existing]
 │   │   ├── Header.tsx [existing]
 │   │   └── Navigation.tsx [existing]
-│   ├── patients/
-│   │   ├── PatientCard.tsx [existing]
-│   │   ├── PatientDetail.tsx [existing]
-│   │   ├── PatientForm.tsx [existing]
-│   │   └── PatientList.tsx [existing]
 │   ├── specialists/
 │   │   ├── SpecialistCard.tsx [implemented]
 │   │   ├── SpecialistDetail.tsx [implemented]
@@ -433,28 +428,23 @@ link to this directory. The directory pages and components share the
 The Home page continues to compose the hero, QuickAccess, MedicineDelivery,
 and HospitalNetwork sections. The shared Header preserves the “Patient
 Services Portal” branding, and the shared Footer remains in the root layout.
-The Header also includes a Patient Services link to `/patients` and a Login
-link to `/login`. QuickAccess contains Hospitals, Specialists, Appointments,
-and Patient Services cards.
+The Header includes a Login link to `/login`. QuickAccess contains Hospitals,
+Specialists, and Appointments cards.
 
-## Retained Patient Scaffolding
+## Patient API and Data
 
-The `/patients` and `/patients/[id]` pages remain valid Server Components
-that display unavailable/coming-soon text. The `/patients` route is linked
-from the Header and QuickAccess as Patient Services; it is not a directory
-for browsing patient records. The `/api/patients` route remains a valid API
-route with GET and POST handlers that return HTTP 501 because the feature is
-unimplemented. The four files in `components/patients/` are retained planned
-component files and currently contain no implementation.
+The `/api/patients` route remains a valid API route with GET and POST handlers
+that return HTTP 501 because the feature is unimplemented. It does not expose
+patient records.
 
 `lib/patients.ts` retains its synthetic patient records and its
-`getPatients`/`getPatientById` query functions. It is not connected to the
-public patient pages or API. Patient records are not listed in the public
+`getPatients`/`getPatientById` query functions. It is not connected to a
+public patient directory or API. Patient records are not listed in the public
 directory, and no patient data is exposed by the Specialists feature.
 
-No authentication or authorization exists. The current patient pages and API
-do not serve patient records. Any future route that handles non-synthetic
-patient data must implement appropriate access control before serving it.
+The `/api/patients` route does not implement patient-specific authorization.
+Any future route that handles non-synthetic patient data must implement
+appropriate access control before serving it.
 
 ## Login UI and Reserved Authentication Folders
 
