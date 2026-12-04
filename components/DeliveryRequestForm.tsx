@@ -539,9 +539,9 @@ export function DeliveryRequestForm({
           padding: 0.9rem 1rem;
           margin-bottom: 1.25rem;
           border-radius: 10px;
-          border: 1px solid #dc2626;
-          background: #fef2f2;
-          color: #991b1b;
+          border: 1px solid var(--color-danger);
+          background: var(--color-danger-soft);
+          color: var(--color-danger);
         }
         .delivery-form-card {
           display: grid;
@@ -549,7 +549,7 @@ export function DeliveryRequestForm({
           padding: 1.5rem;
           border-radius: 16px;
           border: 1px solid var(--color-border);
-          background: var(--color-surface, #fff);
+          background: var(--color-surface);
         }
         .delivery-fieldset {
           border: 0;
@@ -577,16 +577,16 @@ export function DeliveryRequestForm({
           border-radius: 10px;
           border: 1px solid var(--color-border);
           font: inherit;
-          background: #fff;
+          background: var(--color-surface);
         }
         .delivery-input--error {
-          border-color: #dc2626;
-          background: #fef2f2;
+          border-color: var(--color-danger);
+          background: var(--color-danger-soft);
         }
         .delivery-field-error {
           margin: 0.25rem 0 0;
           font-size: 0.85rem;
-          color: #b91c1c;
+          color: var(--color-danger);
           font-weight: 500;
         }
         .delivery-items-list {
@@ -601,11 +601,11 @@ export function DeliveryRequestForm({
           padding: 0.85rem;
           border-radius: 12px;
           border: 1px solid var(--color-border);
-          background: var(--color-background, #f8fafc);
+          background: var(--color-background);
         }
         .delivery-item-row--invalid {
-          border-color: #dc2626;
-          background: #fef2f2;
+          border-color: var(--color-danger);
+          background: var(--color-danger-soft);
         }
         .delivery-items-footer {
           display: flex;
@@ -634,7 +634,7 @@ export function DeliveryRequestForm({
           border-radius: 10px;
           border: 0;
           background: var(--color-primary);
-          color: #fff;
+          color: var(--color-surface);
           font-weight: 600;
           text-decoration: none;
           cursor: pointer;
@@ -651,7 +651,7 @@ export function DeliveryRequestForm({
           padding: 0.65rem 1rem;
           border-radius: 10px;
           border: 1px solid var(--color-border);
-          background: #fff;
+          background: var(--color-surface);
           color: inherit;
           font-weight: 600;
           text-decoration: none;
@@ -659,7 +659,7 @@ export function DeliveryRequestForm({
         }
         .delivery-remove-btn {
           margin-top: 1.65rem;
-          color: #b91c1c;
+          color: var(--color-danger);
         }
         .delivery-modal-backdrop {
           position: fixed;
@@ -668,22 +668,22 @@ export function DeliveryRequestForm({
           display: grid;
           place-items: center;
           padding: 1rem;
-          background: rgba(15, 23, 42, 0.6);
+          background: var(--color-overlay);
         }
         .delivery-modal {
           width: 100%;
           max-width: 500px;
           padding: 1.75rem;
           border-radius: 16px;
-          background: #fff;
-          box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+          background: var(--color-surface);
+          box-shadow: 0 20px 45px rgb(32 55 43 / 25%);
         }
         .delivery-status-pill {
           display: inline-block;
           padding: 0.3rem 0.75rem;
           border-radius: 999px;
-          background: #fef3c7;
-          color: #92400e;
+          background: var(--color-warning-soft);
+          color: var(--color-warning);
           font-size: 0.8rem;
           font-weight: 700;
           margin-bottom: 0.75rem;
@@ -703,7 +703,7 @@ export function DeliveryRequestForm({
           gap: 0.2rem;
           padding: 0.9rem 1rem;
           border-radius: 12px;
-          background: var(--color-primary-soft, #eff6ff);
+          background: var(--color-primary-soft);
           margin-bottom: 1rem;
         }
         .delivery-ref-label {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Button, { ButtonStyles } from "../../../components/ui/Button";
 import Select, { SelectStyles } from "../../../components/ui/Select";
 import {
@@ -9,6 +10,21 @@ import {
   getDoctorApprovalData,
   type DoctorApplication,
 } from "../../../lib/auth/doctor-approvals";
+
+export const metadata: Metadata = {
+  title: "Doctor Application Approvals",
+  description:
+    "Review and manage doctor applications for the Team 07 Hospital network.",
+  robots: { index: false, follow: false },
+  openGraph: {
+    title: "Doctor Application Approvals | Team 07 Hospital",
+    description:
+      "Review and manage doctor applications for the Team 07 Hospital network.",
+    url: "/admin/doctor-approvals",
+    siteName: "Team 07 Hospital",
+    type: "website",
+  },
+};
 
 interface DoctorApprovalsPageProps {
   searchParams: Promise<{

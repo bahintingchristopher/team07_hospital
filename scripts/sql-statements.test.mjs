@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import { expect, test } from "vitest";
 
 import { splitSqlStatements } from "./sql-statements.mjs";
 
@@ -11,7 +10,7 @@ END
 $$;
 CREATE TABLE example_table (id integer);`;
 
-  assert.deepEqual(splitSqlStatements(sql), [
+  expect(splitSqlStatements(sql)).toEqual([
     `DO $$
 BEGIN
   CREATE TYPE example AS ENUM ('first', 'second');
@@ -26,7 +25,7 @@ test("ignores semicolons in strings and comments", () => {
 /* ignore ; /* nested ; */ still ignored */
 SELECT "column;name" FROM example;`;
 
-  assert.deepEqual(splitSqlStatements(sql), [
+  expect(splitSqlStatements(sql)).toEqual([
     "INSERT INTO example VALUES ('a;b')",
     `-- ignore ;
 /* ignore ; /* nested ; */ still ignored */

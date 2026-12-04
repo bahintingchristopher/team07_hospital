@@ -6,18 +6,22 @@ import { getMedicines } from "../../lib/medicines";
 export const metadata: Metadata = {
   title: "Medicine Catalog",
   description:
-    "Search medications, review dosage and prescription requirements, and check real-time stock across hospital locations.",
+    "Search medicines, review dosage and prescription requirements, and check stock levels across hospital locations.",
   openGraph: {
     title: "Medicine Catalog | Team 07 Hospital",
     description:
-      "Search medications, review dosage and prescription requirements, and check real-time stock across hospital locations.",
+      "Search medicines, review dosage and prescription requirements, and check stock levels across hospital locations.",
+    url: "/medicines",
+    siteName: "Team 07 Hospital",
     type: "website",
   },
 };
 
 export default async function MedicinesPage() {
-  const medicines = getMedicines();
-  const hospitals = await getHospitals();
+  const [medicines, hospitals] = await Promise.all([
+    getMedicines(),
+    getHospitals(),
+  ]);
 
   return <MedicineCatalog initialMedicines={medicines} hospitals={hospitals} />;
 }

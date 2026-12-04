@@ -11,6 +11,8 @@ export const metadata: Metadata = {
     title: "Medication Orders | Team 07 Hospital",
     description:
       "Review medication order history and home delivery requests across the Team 07 Hospital pharmacy network.",
+    url: "/orders",
+    siteName: "Team 07 Hospital",
     type: "website",
   },
 };
