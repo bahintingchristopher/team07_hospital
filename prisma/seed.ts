@@ -1,9 +1,10 @@
-import "dotenv/config";
-
+import { loadEnvConfig } from "@next/env";
+import { neon } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
 
 import { PrismaClient } from "../lib/generated/prisma/client";
-import { getSpecialists } from "../lib/specialists";
+
+loadEnvConfig(process.cwd());
 
 const connectionString =
   process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
@@ -17,9 +18,17 @@ if (!connectionString) {
 const prisma = new PrismaClient({
   adapter: new PrismaNeon({ connectionString }),
 });
+const sql = neon(connectionString);
 
 const slotTimes = ["09:00", "10:30", "13:30", "15:00"] as const;
 const daysToSeed = 14;
+
+interface SpecialistRow {
+  id: string;
+  name: string;
+  specialty: string;
+  hospital_id: string;
+}
 
 function slotStart(dayOffset: number, time: (typeof slotTimes)[number]) {
   const today = new Date();
@@ -33,7 +42,19 @@ function slotStart(dayOffset: number, time: (typeof slotTimes)[number]) {
 }
 
 async function main() {
-  const doctors = await getSpecialists();
+  const specialists = (await sql.query(
+    "SELECT id, name, specialty, hospital_id FROM specialists ORDER BY id",
+  )) as SpecialistRow[];
+  const doctors = specialists.map(({ hospital_id, ...doctor }) => ({
+    ...doctor,
+    hospitalId: hospital_id,
+  }));
+
+  if (doctors.length === 0) {
+    throw new Error(
+      "No specialists found. Run `npm run db:seed` before seeding availability.",
+    );
+  }
 
   for (const doctor of doctors) {
     await prisma.doctor.upsert({

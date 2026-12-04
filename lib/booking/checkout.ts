@@ -16,7 +16,7 @@ export type BookingSubmitResponse =
       ok: true;
       requestId: string;
       replayed: boolean;
-      status: "unresolved";
+      status: "confirmed" | "unresolved";
       message: string;
     }
   | {
@@ -24,6 +24,10 @@ export type BookingSubmitResponse =
       errors: { fields?: Partial<Record<string, string>>; formError?: string };
       alternatives?: BookingSlot[];
     };
+
+export type AppointmentCancellationResponse =
+  | { ok: true }
+  | { ok: false; error?: string };
 
 const slotDateFormatter = new Intl.DateTimeFormat("en-US", {
   weekday: "long",

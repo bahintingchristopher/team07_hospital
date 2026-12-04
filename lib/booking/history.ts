@@ -3,24 +3,28 @@ import "server-only";
 import { getCurrentUser } from "../auth/current-user";
 import type { AppUser } from "../auth/users";
 import { getDb } from "../db";
+import type { BookingRequestStatus } from "../types";
 
 export interface AppointmentHistoryItem {
   requestId: string;
   date: string;
   startTime: string;
   timeZone: string;
-  status: string;
+  status: BookingRequestStatus;
   specialistName: string;
   specialty: string;
   hospitalName: string;
+  canCancel: boolean;
 }
 
 interface AppointmentHistoryRow {
   request_id: string;
+  requester_subject_id: string | null;
   slot_date: string;
   slot_start_time: string;
+  starts_at: string;
   time_zone: string;
-  status: string;
+  status: BookingRequestStatus;
   specialist_name: string;
   specialty: string;
   hospital_name: string;
@@ -28,8 +32,10 @@ interface AppointmentHistoryRow {
 
 const HISTORY_COLUMNS = `
   br.id AS request_id,
+  br.requester_subject_id,
   br.slot_date::text AS slot_date,
   br.slot_start_time::text AS slot_start_time,
+  br.starts_at::text AS starts_at,
   br.time_zone,
   br.status,
   s.name AS specialist_name,
@@ -81,7 +87,11 @@ function historyQueryForUser(user: AppUser): {
   }
 }
 
-function mapHistoryRow(row: AppointmentHistoryRow): AppointmentHistoryItem {
+function mapHistoryRow(
+  row: AppointmentHistoryRow,
+  user: AppUser,
+  now: number,
+): AppointmentHistoryItem {
   return {
     requestId: row.request_id,
     date: row.slot_date,
@@ -91,6 +101,11 @@ function mapHistoryRow(row: AppointmentHistoryRow): AppointmentHistoryItem {
     specialistName: row.specialist_name,
     specialty: row.specialty,
     hospitalName: row.hospital_name,
+    canCancel:
+      user.role === "patient" &&
+      row.requester_subject_id === user.id &&
+      row.status === "confirmed" &&
+      Date.parse(row.starts_at) > now,
   };
 }
 
@@ -108,6 +123,7 @@ export async function getAppointmentHistory(): Promise<
     statement,
     parameters,
   );
+  const now = Date.now();
 
-  return rows.map(mapHistoryRow);
+  return rows.map((row) => mapHistoryRow(row, user, now));
 }

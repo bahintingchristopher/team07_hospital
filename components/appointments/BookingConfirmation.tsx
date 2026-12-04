@@ -12,14 +12,15 @@ interface BookingConfirmationProps {
   slot: BookingSlot;
   specialistName: string;
   contactEmail: string;
+  status: "confirmed" | "unresolved";
 }
 
-/** Issue #4: shown after the booking is saved, with the confirmation reference. */
 export default function BookingConfirmation({
   requestId,
   slot,
   specialistName,
   contactEmail,
+  status,
 }: BookingConfirmationProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -32,7 +33,10 @@ export default function BookingConfirmation({
     { label: "Doctor", value: specialistName },
     { label: "Date and time", value: formatSlotLabel(slot) },
     { label: "Contact email", value: contactEmail },
-    { label: "Status", value: "Pending confirmation" },
+    {
+      label: "Status",
+      value: status === "confirmed" ? "Confirmed" : "Awaiting review",
+    },
   ];
 
   return (
@@ -46,11 +50,11 @@ export default function BookingConfirmation({
         tabIndex={-1}
         className="m-0 text-xl outline-none"
       >
-        Booking received
+        {status === "confirmed" ? "Appointment confirmed" : "Booking received"}
       </h2>
 
       <p className="mt-4 mb-1 text-sm text-(--color-muted)">
-        Confirmation reference
+        Appointment reference
       </p>
       <p className="m-0 font-mono text-lg font-bold break-all text-(--color-primary)">
         {requestId}

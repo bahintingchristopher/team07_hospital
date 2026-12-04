@@ -19,7 +19,7 @@ export default function AppointmentList({
       {appointments.length === 0 ? (
         <div className="rounded-(--radius-section) border border-(--color-border) bg-(--color-surface) p-5 shadow-(--shadow-section)">
           <p className="m-0 text-(--color-muted)">
-            You do not have any appointment requests yet.
+              You do not have any appointments yet.
           </p>
         </div>
       ) : (

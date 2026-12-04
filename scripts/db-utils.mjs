@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 import { neon } from "@neondatabase/serverless";
+import { splitSqlStatements } from "./sql-statements.mjs";
 
 const require = createRequire(import.meta.url);
 const { loadEnvConfig } = require("@next/env");
@@ -20,12 +21,8 @@ export const sql = neon(connectionString);
 
 export async function executeSqlFile(filePath) {
   const contents = await readFile(filePath, "utf8");
-  const statements = contents
-    .split(";")
-    .map((statement) => statement.trim())
-    .filter(Boolean);
 
-  for (const statement of statements) {
+  for (const statement of splitSqlStatements(contents)) {
     await sql.query(statement);
   }
 }

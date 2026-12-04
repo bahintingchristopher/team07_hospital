@@ -37,14 +37,14 @@ export default async function AppointmentsPage() {
           <p className="appointments-page__eyebrow">Patient services</p>
           <h1 id="appointments-page-title">Appointments</h1>
           <p className="appointments-page__description">
-            Review appointment requests associated with your account.
+            Review and manage appointments associated with your account.
           </p>
           <div className="appointments-page__actions">
             <ButtonLink href="/specialists" variant="primary">
               Browse specialists
             </ButtonLink>
             <ButtonLink href="/appointments/new" variant="secondary">
-              View time selection
+              Book an appointment
             </ButtonLink>
           </div>
         </section>

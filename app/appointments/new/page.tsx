@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import AppointmentForm from "../../../components/appointments/AppointmentForm";
 import { ButtonStyles } from "../../../components/ui/Button";
 import { NewAppointmentSkeleton } from "../../../components/ui/Skeletons";
-import { getSignedInPatientSession } from "../../../lib/auth/session";
+import { getPatientBookingAccess } from "../../../lib/auth/session";
 import { bookingPagePath, loginRedirectPath } from "../../../lib/booking/checkout";
 import {
   createInitialBookingFormValues,
@@ -51,12 +51,33 @@ async function AppointmentBooking({ searchParams }: NewAppointmentPageProps) {
   const slotId = firstValue(query.slotId);
 
   // Issue #4: visitors sign in first, then Login brings them back to this page.
-  const session = await getSignedInPatientSession();
+  const access = await getPatientBookingAccess();
 
-  if (!session) {
+  if (access.kind === "signed-out") {
     redirect(loginRedirectPath(bookingPagePath({ specialistId, date, slotId })));
   }
 
+  if (access.kind === "not-patient") {
+    return (
+      <div
+        role="alert"
+        className="mt-6 grid justify-items-start gap-3 rounded-(--radius-control) border border-(--color-border) bg-(--color-surface) p-5 text-(--color-text)"
+      >
+        <p className="m-0 font-semibold">
+          Appointment booking is available to patient accounts only. You are
+          signed in with an account that does not have patient access.
+        </p>
+        <Link
+          href="/account"
+          className="font-bold text-(--color-primary) underline underline-offset-4"
+        >
+          Go to My account to sign out
+        </Link>
+      </div>
+    );
+  }
+
+  const session = access.session;
   const specialist = specialistId ? await getSpecialistById(specialistId) : null;
 
   // No specialist yet: choose one here, so booking works from this page alone.

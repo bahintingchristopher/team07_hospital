@@ -15,6 +15,7 @@ import { getSpecialistById } from "../specialists";
 import type {
   BookingIdentity,
   BookingRequest,
+  BookingRequestStatus,
   BookingSlot,
   Hospital,
 } from "../types";
@@ -52,7 +53,11 @@ export type BookingRequestDraft = Omit<BookingRequest, "id">;
 
 export type RepositoryCreateResult =
   | { kind: "created"; requestId: string }
-  | { kind: "replayed"; requestId: string }
+  | {
+      kind: "replayed";
+      requestId: string;
+      status: BookingRequestStatus;
+    }
   | { kind: "slot-conflict" }
   | { kind: "idempotency-conflict" };
 
@@ -68,6 +73,11 @@ export interface BookingRequestRepository {
     idempotencyKey: string,
     fingerprint: string,
   ): Promise<RepositoryCreateResult>;
+  cancelConfirmedAppointment(
+    requestId: string,
+    requesterSubjectId: string,
+    now: Date,
+  ): Promise<"cancelled" | "not-found" | "not-cancellable">;
 }
 
 function requesterScope(requester: BookingRequest["requester"]): string {
@@ -81,7 +91,7 @@ export class PostgresBookingRequestRepository
 {
   async hasSlotRequest(slotId: string): Promise<boolean> {
     const rows = await getDb().query<{ exists: boolean }>(
-      "SELECT EXISTS (SELECT 1 FROM booking_requests WHERE slot_id = $1 AND status = 'unresolved') AS exists",
+      "SELECT EXISTS (SELECT 1 FROM booking_requests WHERE slot_id = $1 AND status IN ('unresolved', 'confirmed')) AS exists",
       [slotId],
     );
     return rows[0]?.exists ?? false;
@@ -95,8 +105,9 @@ export class PostgresBookingRequestRepository
     const rows = await getDb().query<{
       fingerprint: string;
       request_id: string;
+      status: BookingRequestStatus;
     }>(
-      `SELECT fingerprint, id AS request_id
+      `SELECT fingerprint, id AS request_id, status
        FROM booking_requests
        WHERE requester_scope = $1 AND idempotency_key = $2
        LIMIT 1`,
@@ -109,7 +120,11 @@ export class PostgresBookingRequestRepository
     }
 
     return previous.fingerprint === fingerprint
-      ? { kind: "replayed", requestId: previous.request_id }
+      ? {
+          kind: "replayed",
+          requestId: previous.request_id,
+          status: previous.status,
+        }
       : { kind: "idempotency-conflict" };
   }
 
@@ -188,6 +203,40 @@ export class PostgresBookingRequestRepository
     return (await this.hasSlotRequest(request.slot.id))
       ? { kind: "slot-conflict" }
       : { kind: "idempotency-conflict" };
+  }
+
+  async cancelConfirmedAppointment(
+    requestId: string,
+    requesterSubjectId: string,
+    now: Date,
+  ): Promise<"cancelled" | "not-found" | "not-cancellable"> {
+    const updated = await getDb().query<{ id: string }>(
+      `UPDATE booking_requests
+       SET status = 'cancelled'
+       WHERE id = $1
+         AND requester_kind = 'authenticated'
+         AND requester_subject_id = $2
+         AND status = 'confirmed'
+         AND starts_at > $3::timestamptz
+       RETURNING id`,
+      [requestId, requesterSubjectId, now.toISOString()],
+    );
+
+    if (updated[0]) {
+      return "cancelled";
+    }
+
+    const owned = await getDb().query<{ id: string }>(
+      `SELECT id
+       FROM booking_requests
+       WHERE id = $1
+         AND requester_kind = 'authenticated'
+         AND requester_subject_id = $2
+       LIMIT 1`,
+      [requestId, requesterSubjectId],
+    );
+
+    return owned[0] ? "not-cancellable" : "not-found";
   }
 }
 
@@ -317,6 +366,7 @@ export type BookingSubmissionResult =
       ok: true;
       requestId: string;
       replayed: boolean;
+      status: "confirmed" | "unresolved";
       message: string;
     }
   | {
@@ -388,7 +438,11 @@ export async function getAvailableBookingSlots(
 const MAX_ALTERNATIVE_SLOTS = 3;
 const ALTERNATIVE_SEARCH_DAYS = 7;
 const SLOT_TAKEN_MESSAGE = "That time is no longer available. Choose another time.";
-const REQUEST_RECEIVED_MESSAGE = "Your appointment request was received.";
+const APPOINTMENT_CONFIRMED_MESSAGE = "Your appointment is confirmed.";
+const APPOINTMENT_REQUEST_MESSAGE =
+  "Your appointment request is awaiting review.";
+const CANCELLED_REPLAY_MESSAGE =
+  "This booking was cancelled earlier. Choose a new time to book again.";
 
 function nextIsoDate(date: string): string {
   const value = new Date(`${date}T00:00:00.000Z`);
@@ -541,11 +595,19 @@ export async function submitBookingRequest(
     fingerprint,
   );
   if (previous?.kind === "replayed") {
+    if (previous.status === "cancelled") {
+      return formError(CANCELLED_REPLAY_MESSAGE, 409);
+    }
+
     return {
       ok: true,
       requestId: previous.requestId,
       replayed: true,
-      message: REQUEST_RECEIVED_MESSAGE,
+      status: previous.status,
+      message:
+        previous.status === "confirmed"
+          ? APPOINTMENT_CONFIRMED_MESSAGE
+          : APPOINTMENT_REQUEST_MESSAGE,
     };
   }
   if (previous?.kind === "idempotency-conflict") {
@@ -580,7 +642,7 @@ export async function submitBookingRequest(
     },
     reason: input.reason || null,
     submittedAt: now.toISOString(),
-    status: "unresolved",
+    status: "confirmed",
   };
   const result = await services.repository.create(
     request,
@@ -598,11 +660,61 @@ export async function submitBookingRequest(
       409,
     );
   }
+  if (result.kind === "replayed" && result.status === "cancelled") {
+    return formError(CANCELLED_REPLAY_MESSAGE, 409);
+  }
 
   return {
     ok: true,
     requestId: result.requestId,
     replayed: result.kind === "replayed",
-    message: REQUEST_RECEIVED_MESSAGE,
+    status:
+      result.kind === "replayed" && result.status === "unresolved"
+        ? "unresolved"
+        : "confirmed",
+    message:
+      result.kind === "replayed" && result.status === "unresolved"
+        ? APPOINTMENT_REQUEST_MESSAGE
+        : APPOINTMENT_CONFIRMED_MESSAGE,
+  };
+}
+
+export type AppointmentCancellationResult =
+  | { ok: true }
+  | {
+      ok: false;
+      status: 404 | 409;
+      message: string;
+    };
+
+export async function cancelPatientAppointment(
+  requestId: string,
+  requesterSubjectId: string,
+  repository: Pick<BookingRequestRepository, "cancelConfirmedAppointment"> =
+    bookingRequestRepository,
+  clock: BookingClock = systemBookingClock,
+): Promise<AppointmentCancellationResult> {
+  const result = await repository.cancelConfirmedAppointment(
+    requestId,
+    requesterSubjectId,
+    clock.now(),
+  );
+
+  if (result === "cancelled") {
+    return { ok: true };
+  }
+
+  if (result === "not-found") {
+    return {
+      ok: false,
+      status: 404,
+      message: "Appointment not found.",
+    };
+  }
+
+  return {
+    ok: false,
+    status: 409,
+    message: "Only future confirmed appointments can be cancelled.",
   };
 }
