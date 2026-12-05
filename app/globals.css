@@ -6,16 +6,16 @@
   color-scheme: light;
 
   /* Colors */
-  --color-primary: #2d6a4f;
-  --color-primary-hover: #23543e;
+  --color-primary: #1f4b38;
+  --color-primary-hover: #173a2b;
   --color-primary-soft: #e4f2e8;
 
   --color-background: #f4faf6;
   --color-surface: #ffffff;
   --color-text: #20372b;
-  --color-muted: #52665b;
+  --color-muted: #3f5147;
   --color-border: #cbded1;
-  --color-danger: #b42318;
+  --color-danger: #991b1b;
   --color-danger-soft: #fef2f2;
   --color-warning: #92400e;
   --color-warning-soft: #fef3c7;
