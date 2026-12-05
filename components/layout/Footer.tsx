@@ -138,6 +138,7 @@ export default async function Footer() {
             );
           gap: clamp(1.5rem, 4vw, 3rem);
           padding-block: clamp(2rem, 5vw, 3.5rem);
+          text-align: center;
         }
 
         .hospital-footer__brand,
@@ -216,7 +217,7 @@ export default async function Footer() {
         .hospital-footer__navigation {
           display: flex;
           flex-direction: column;
-          align-items: flex-start;
+          align-items: center;
           gap: 0.65rem;
         }
 
@@ -373,9 +374,6 @@ export default async function Footer() {
             width: 100%;
           }
 
-          .hospital-footer__bottom {
-            text-align: left;
-          }
         }
 
         @media (prefers-reduced-motion: reduce) {
